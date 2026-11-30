@@ -1,0 +1,26 @@
+# Configuración rellena de una familia. Nunca se sube.
+# A filled-in family config. Never commit it.
+config.yaml
+config.yml
+familia.yaml
+ajustes.yaml
+*.local.yaml
+*.local.yml
+
+# Secretos de conectores, si alguien los guarda junto al proyecto.
+# Connector secrets, if someone saves them next to the project.
+.env
+.env.*
+secrets/
+credentials.json
+client_secret*.json
+*secret*
+*token*
+.clasp.json
+.clasprc.json
+
+# Exportaciones de la hoja real. El ejemplo sí se versiona.
+# Exports of a live sheet. The sample file stays tracked.
+sheet/export*.csv
+sheet/*-real.csv
+sheet/familia.csv
