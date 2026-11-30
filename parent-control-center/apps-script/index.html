@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Centro familiar</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3eee4;
+      --card: #fffdf8;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --line: #e6dccb;
+      --teal: #0f766e;
+      --teal-ink: #ffffff;
+      --amber-bg: #fff4df;
+      --amber-ink: #6b3a00;
+      --amber-line: #efd3a0;
+      --shadow: 0 1px 0 rgba(28, 25, 23, 0.05);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      line-height: 1.45;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+    .wrap { width: 100%; max-width: 40rem; margin: 0 auto; padding: 0 1rem 3rem; }
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--paper);
+      padding: 0.85rem 0 0.75rem;
+    }
+    .top-row { display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start; }
+    h1 { font-size: 1.45rem; line-height: 1.2; margin: 0; }
+    .sub { color: var(--muted); margin: 0.2rem 0 0; }
+    .langs { display: flex; gap: 0.25rem; }
+    .langs button, .chip, .btn, .btn-quiet {
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      min-height: 2.75rem;
+      padding: 0.4rem 0.85rem;
+    }
+    .langs button[aria-pressed="true"], .chip[aria-pressed="true"] {
+      background: var(--teal);
+      color: var(--teal-ink);
+      border-color: var(--teal);
+    }
+    .btn {
+      background: var(--teal);
+      color: var(--teal-ink);
+      border-color: var(--teal);
+    }
+    .btn-quiet { background: transparent; }
+    .banner, .notice {
+      border-radius: 1rem;
+      padding: 0.8rem 1rem;
+      margin: 0.5rem 0;
+    }
+    .banner { background: #e7f4f2; border: 1px solid #b7ddd8; }
+    .notice { background: var(--amber-bg); border: 1px solid var(--amber-line); color: var(--amber-ink); }
+    section { margin-top: 1.25rem; }
+    h2 { font-size: 1.15rem; margin: 0 0 0.45rem; }
+    .help { color: var(--muted); margin: 0 0 0.6rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-left-width: 0.45rem;
+      border-radius: 1rem;
+      padding: 0.85rem 0.9rem;
+      margin: 0.55rem 0;
+      box-shadow: var(--shadow);
+    }
+    .overdue-wrap {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-line);
+      border-radius: 1.1rem;
+      padding: 0.7rem;
+    }
+    .row { display: flex; gap: 0.7rem; align-items: flex-start; }
+    .check { width: 1.3rem; height: 1.3rem; margin-top: 0.2rem; accent-color: var(--teal); }
+    .who { font-weight: 700; }
+    .muted { color: var(--muted); }
+    .done-text { text-decoration: line-through; }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
+    .badge {
+      border-radius: 999px;
+      padding: 0.1rem 0.5rem;
+      background: #efe9dc;
+      font-size: 0.85rem;
+    }
+    .badge.warn { background: var(--amber-bg); color: var(--amber-ink); }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.55rem; }
+    .filters { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    form.stack { display: grid; gap: 0.45rem; margin-top: 0.6rem; }
+    label span { display: block; font-weight: 650; margin-bottom: 0.15rem; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 0.8rem;
+      background: #fff;
+      padding: 0.65rem 0.7rem;
+      min-height: 2.75rem;
+    }
+    textarea { min-height: 5rem; }
+    .empty {
+      border: 1px dashed var(--line);
+      border-radius: 1rem;
+      padding: 0.9rem;
+      color: var(--muted);
+    }
+    .kids { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .kid {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.3rem 0.7rem;
+    }
+    .dot { width: 0.8rem; height: 0.8rem; border-radius: 99px; }
+    .flat { list-style: none; padding: 0; margin: 0; }
+    .flat li {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      padding: 0.75rem 0.9rem;
+      margin: 0.45rem 0;
+    }
+    .footer { color: var(--muted); margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="app">Cargando el centro…</div>
+  </div>
+  <script>
+    var I18N = {
+      es: {
+        title: 'Centro familiar',
+        loading: 'Cargando el centro…',
+        demo: 'Esto es un ejemplo con marcadores, no la hoja de tu familia. Sirve para ver cómo se usa. Los puntos están encendidos solo en el ejemplo.',
+        noKey: 'Antes de compartir la página, pon una clave o la lista de cuentas de la familia. La guía de la carpeta apps-script explica cómo.',
+        native: 'Hay una fecha guardada como fecha de hoja, no como texto. Reescríbela, por ejemplo 12 ene. Si no, puede mostrarse un día antes.',
+        overdue: 'Atrasado',
+        overdueHelp: 'Sigue abierto y la fecha ya pasó. No se repite abajo.',
+        forYou: 'Para ustedes',
+        forYouHelp: 'Lo que alguien de la casa tiene que hacer.',
+        addAction: 'Agregar una acción',
+        missing: 'Trabajo faltante de los niños',
+        missingHelp: 'Lo más antiguo va primero.',
+        oldest: 'El más antiguo',
+        calendar: 'Calendario',
+        calendarHelp: 'La pregunta de preparación va en el evento.',
+        all: 'Todos',
+        family: 'Familia',
+        whatsNew: 'Qué hay de nuevo',
+        whatsHelp: 'Lista del último refresco. Sin casillas.',
+        chores: 'Quehaceres',
+        choresHelp: 'Marcar hecho no lo borra el refresco de la mañana.',
+        rewards: 'Recompensas',
+        rewardsHelp: 'Un adulto confirma el canje. Nadie lo cobra solo.',
+        points: 'puntos',
+        worth: 'Vale',
+        recordPoints: 'Anotar puntos',
+        redeem: 'Pedir canje',
+        confirm: 'Confirmar canje',
+        pending: 'Pendiente de un adulto',
+        confirmed: 'Confirmado',
+        safety: 'Seguridad',
+        safetyOff: 'La ubicación en vivo está apagada. Aquí se ven planes, contactos y check-in. No hay mapa.',
+        safetyOn: 'La familia activó la ubicación en la app que ya usa. Esta página no muestra un mapa ni inventa una llegada.',
+        arrived: 'Ya llegué',
+        pickedUp: 'Ya me recogieron',
+        kids: 'Niños',
+        notOnRecord: 'no consta en el expediente',
+        unconfirmed: 'Sin confirmar',
+        inferred: 'Inferido',
+        overdueBadge: 'Atrasado',
+        done: 'Hecho',
+        edit: 'Editar',
+        remove: 'Borrar',
+        forget: 'Quitar y no restaurar',
+        forgetAsk: 'Se quita de la página y la mañana no lo vuelve a poner. El correo original, si existe, se queda en la bandeja.',
+        save: 'Guardar',
+        cancel: 'Cancelar',
+        due: 'Entrega',
+        who: 'Quién',
+        what: 'Qué hay que hacer',
+        notes: 'Notas',
+        chore: 'Quehacer',
+        recurrence: 'Recurrencia',
+        none: 'ninguna',
+        daily: 'diaria',
+        weekly: 'semanal',
+        addChore: 'Agregar un quehacer',
+        emptyOverdue: 'Nada atrasado.',
+        emptyActions: 'No hay pendientes abiertos.',
+        emptyMissing: 'No hay trabajo faltante en la hoja.',
+        emptyCalendar: 'Nada en este filtro.',
+        emptyNews: 'Todavía no hay cambios de esta mañana.',
+        emptyChores: 'No hay quehaceres en esta lista.',
+        emptySafety: 'Todavía no hay planes ni contactos.',
+        dueHint: '12 ene, un día, o Pronto',
+        projection: 'También en el calendario',
+        expired: 'El enlace del informe caducó. Se conservan las cifras guardadas.',
+        report: 'Informe',
+        balance: 'Saldo',
+        checkin: 'Check-in voluntario',
+        footer: 'Hecho para verse en casa, juntos. La ubicación en vivo no vive en esta página.',
+        reach: 'No pude hablar con la hoja.',
+        demoNote: 'Vista de ejemplo: el cambio se queda en esta pantalla.',
+        other: 'Otra persona',
+        prep: 'Detalle'
+      },
+      en: {
+        title: 'Family hub',
+        loading: 'Loading the hub…',
+        demo: 'This is a placeholder example, not your family sheet. Points are on only in the example.',
+        noKey: 'Before you share the page, set a key or the family account list. The apps-script guide explains how.',
+        native: 'A date was stored as a spreadsheet date instead of plain text. Rewrite it, for example Jan 12. Otherwise it can show one day early.',
+        overdue: 'Overdue',
+        overdueHelp: 'Still open, and the date has passed. It is not repeated below.',
+        forYou: 'For you',
+        forYouHelp: 'Something someone at home needs to do.',
+        addAction: 'Add an action',
+        missing: 'Kids missing work',
+        missingHelp: 'The oldest comes first.',
+        oldest: 'Oldest',
+        calendar: 'Calendar',
+        calendarHelp: 'The prep question lives on the event.',
+        all: 'All',
+        family: 'Family',
+        whatsNew: "What's new",
+        whatsHelp: 'The latest refresh. No checkboxes.',
+        chores: 'Chores',
+        choresHelp: 'The morning refresh will not clear a checkbox.',
+        rewards: 'Rewards',
+        rewardsHelp: 'An adult confirms a redemption. Nobody cashes it alone.',
+        points: 'points',
+        worth: 'Worth',
+        recordPoints: 'Record points',
+        redeem: 'Request redemption',
+        confirm: 'Confirm redemption',
+        pending: 'Waiting for an adult',
+        confirmed: 'Confirmed',
+        safety: 'Safety',
+        safetyOff: 'Live location is off. This section is plans, contacts, and check-in. There is no map.',
+        safetyOn: 'The family turned location on in the app they already use. This page does not show a map or invent an arrival.',
+        arrived: 'I arrived',
+        pickedUp: 'I was picked up',
+        kids: 'Kids',
+        notOnRecord: 'not on record',
+        unconfirmed: 'Unconfirmed',
+        inferred: 'Inferred',
+        overdueBadge: 'Overdue',
+        done: 'Done',
+        edit: 'Edit',
+        remove: 'Delete',
+        forget: 'Remove and do not restore',
+        forgetAsk: 'It leaves the page, and the morning refresh will not put it back. The original email, if any, stays in the inbox.',
+        save: 'Save',
+        cancel: 'Cancel',
+        due: 'Due',
+        who: 'Who',
+        what: 'What to do',
+        notes: 'Notes',
+        chore: 'Chore',
+        recurrence: 'Repeat',
+        none: 'none',
+        daily: 'daily',
+        weekly: 'weekly',
+        addChore: 'Add a chore',
+        emptyOverdue: 'Nothing overdue.',
+        emptyActions: 'No open to-dos.',
+        emptyMissing: 'No missing work on the sheet.',
+        emptyCalendar: 'Nothing in this filter.',
+        emptyNews: 'No changes from this morning yet.',
+        emptyChores: 'No chores on this list.',
+        emptySafety: 'No plans or contacts yet.',
+        dueHint: 'Jan 12, a weekday, or Soon',
+        projection: 'Also on the calendar',
+        expired: 'The report link expired. The saved figures stay.',
+        report: 'Report',
+        balance: 'Balance',
+        checkin: 'Voluntary check-in',
+        footer: 'Made to be seen at home, together. Live location does not live on this page.',
+        reach: 'I could not reach the sheet.',
+        demoNote: 'Example view: the change stays on this screen.',
+        other: 'Someone else',
+        prep: 'Detail'
+      }
+    };
+
+    var hub = null;
+    var ui = { lang: 'es', langSet: false, filter: 'todos', showAction: false, showChore: false, editing: '', notice: '' };
+
+    function t(key) {
+      var pack = I18N[ui.lang] || I18N.es;
+      return pack[key] || I18N.es[key] || key;
+    }
+
+    function esc(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function isLocalDemo() {
+      return typeof google === 'undefined' || !google.script || !google.script.run;
+    }
+
+    function safeHex(value, fallback) {
+      return /^#[0-9A-Fa-f]{6}$/.test(String(value || '')) ? String(value) : fallback;
+    }
+
+    function norm(value) {
+      return String(value || '').toLowerCase();
+    }
+
+    function colorFor(who) {
+      var name = norm(who);
+      if (name === 'familia' || name === 'family') return safeHex(hub.config.familyColor, '#0D9488');
+      var kids = hub.kids || [];
+      for (var i = 0; i < kids.length; i++) {
+        if (norm(kids[i].name) === name) return safeHex(kids[i].color, '#3B82F6');
+      }
+      return '#78716c';
+    }
+
+    function model() {
+      if (!hub.actionsRaw) return hub;
+      var overdueActions = [];
+      var actions = [];
+      hub.actionsRaw.forEach(function (row) {
+        if (row.done || !row.duePast) actions.push(row);
+        else overdueActions.push(row);
+      });
+      var overdueChores = [];
+      var chores = [];
+      (hub.choresRaw || []).forEach(function (row) {
+        if (row.done || !row.duePast) chores.push(row);
+        else overdueChores.push(row);
+      });
+      return Object.assign({}, hub, {
+        overdueActions: overdueActions,
+        actions: actions,
+        overdueChores: overdueChores,
+        chores: chores
+      });
+    }
+
+    function peopleOptions() {
+      var names = (hub.kids || []).map(function (kid) { return kid.name; });
+      names.push(ui.lang === 'en' ? 'Family' : 'Familia');
+      var html = '';
+      names.forEach(function (name) {
+        html += '<option value="' + esc(name) + '"></option>';
+      });
+      return '<datalist id="people">' + html + '</datalist>';
+    }
+
+    function badges(item, extra) {
+      var html = '';
+      if (extra) html += '<span class="badge warn">' + esc(extra) + '</span>';
+      if (item.oldest) html += '<span class="badge warn">' + esc(t('oldest')) + '</span>';
+      if (item.overdue && extra !== t('overdueBadge')) html += '<span class="badge warn">' + esc(t('overdueBadge')) + '</span>';
+      if (item.unconfirmed) html += '<span class="badge warn">' + esc(t('unconfirmed')) + '</span>';
+      if (item.inferred) html += '<span class="badge">' + esc(t('inferred')) + '</span>';
+      if (item.nativeDate) html += '<span class="badge warn">RAW</span>';
+      return html ? '<div class="badges">' + html + '</div>' : '';
+    }
+
+    function taskCard(item, opts) {
+      var color = colorFor(item.who);
+      var whatClass = item.done ? 'done-text' : '';
+      var check = opts.check ? '<input class="check" type="checkbox" data-check="1" data-tab="' + esc(opts.tab) + '" data-key="' + esc(item.key) + '"' + (item.done ? ' checked' : '') + ' aria-label="' + esc(t('done')) + '">' : '';
+      var buttons = '';
+      if (opts.manage) {
+        buttons = '<div class="actions">' +
+          '<button type="button" class="btn-quiet" data-act="edit" data-key="' + esc(item.key) + '">' + esc(t('edit')) + '</button>' +
+          '<button type="button" class="btn-quiet" data-act="delete" data-key="' + esc(item.key) + '">' + esc(t('remove')) + '</button>' +
+          '<button type="button" class="btn-quiet" data-act="forget" data-key="' + esc(item.key) + '" data-tab="' + esc(opts.tab) + '">' + esc(t('forget')) + '</button>' +
+          '</div>';
+      }
+      if (opts.points && item.done && item.points > 0) {
+        buttons += '<div class="actions"><button type="button" class="btn-quiet" data-act="points" data-key="' + esc(item.key) + '">' + esc(t('recordPoints')) + '</button></div>';
+      }
+      var edit = '';
+      if (ui.editing === item.key && opts.manage) {
+        edit = '<form class="stack" data-form="edit" data-key="' + esc(item.key) + '">' +
+          field('due', t('due'), item.due) +
+          field('who', t('who'), item.who) +
+          field('what', t('what'), item.what) +
+          field('notes', t('notes'), item.notes || '') +
+          '<button class="btn" type="submit">' + esc(t('save')) + '</button>' +
+          '<button class="btn-quiet" type="button" data-act="cancel-edit">' + esc(t('cancel')) + '</button></form>';
+      }
+      return '<article class="card" style="border-left-color:' + esc(color) + '"><div class="row">' + check +
+        '<div><div class="who">' + esc(item.who || '') + '</div><div class="' + whatClass + '">' + esc(item.what || item.title || '') +
+        '</div><div class="muted">' + esc(item.due || '') + (item.time ? ' · ' + esc(item.time) : '') +
+        (item.points ? ' · ' + esc(t('worth')) + ' ' + esc(item.points) + ' ' + esc(t('points')) : '') +
+        '</div>' + (item.notes ? '<div>' + esc(item.notes) + '</div>' : '') +
+        (item.detail ? '<div>' + esc(item.detail) + '</div>' : '') +
+        badges(item, opts.badge || '') + buttons + edit + '</div></div></article>';
+    }
+
+    function field(name, label, value) {
+      var must = name === 'notes' ? '' : ' required';
+      return '<label><span>' + esc(label) + '</span><input name="' + esc(name) + '" value="' + esc(value || '') + '"' + must + ' autocomplete="off"></label>';
+    }
+
+    function render() {
+      var root = document.getElementById('app');
+      if (!hub || hub.ok === false) {
+        var err = hub ? (ui.lang === 'en' ? hub.en : hub.es) : t('loading');
+        root.innerHTML = '<p>' + esc(err || t('reach')) + '</p>';
+        return;
+      }
+      var data = model();
+      var family = (hub.config && hub.config.familyName) || '{{FAMILY_NAME}}';
+      var when = headingFrom(hub);
+      var html = '';
+      html += '<header class="top"><div class="top-row"><div><h1>' + esc(t('title')) + '</h1><p class="sub">' + esc(family) + ' · ' + esc(when) + '</p></div>';
+      html += '<div class="langs"><button type="button" data-act="lang" data-lang="es" aria-pressed="' + (ui.lang === 'es') + '">ES</button>';
+      html += '<button type="button" data-act="lang" data-lang="en" aria-pressed="' + (ui.lang === 'en') + '">EN</button></div></div></header>';
+      if (hub.demo) html += '<div class="banner">' + esc(t('demo')) + '</div>';
+      if (hub.warn === 'sin_clave') html += '<div class="notice">' + esc(t('noKey')) + '</div>';
+      if (hub.nativeDateWarning) html += '<div class="notice">' + esc(t('native')) + '</div>';
+      if (ui.notice) html += '<div class="notice" role="status">' + esc(ui.notice) + '</div>';
+
+      html += '<section id="sec-overdue" class="overdue-wrap"><h2>' + esc(t('overdue')) + '</h2><p class="help">' + esc(t('overdueHelp')) + '</p>';
+      var late = (data.overdueActions || []).concat(data.overdueChores || []);
+      if (!late.length) html += '<div class="empty">' + esc(t('emptyOverdue')) + '</div>';
+      (data.overdueActions || []).forEach(function (item) {
+        html += taskCard(item, { check: true, tab: 'hoy', manage: true, badge: t('overdueBadge') });
+      });
+      (data.overdueChores || []).forEach(function (item) {
+        html += taskCard(item, { check: true, tab: 'quehacer', points: hub.config.pointsEnabled, badge: t('overdueBadge') });
+      });
+      html += '</section>';
+
+      html += '<section id="sec-foryou"><h2>' + esc(t('forYou')) + '</h2><p class="help">' + esc(t('forYouHelp')) + '</p>';
+      html += '<button type="button" class="btn" data-act="toggle-action">' + esc(t('addAction')) + '</button>';
+      if (ui.showAction) html += actionForm();
+      var openActions = data.actions || [];
+      if (!openActions.length) html += '<div class="empty">' + esc(t('emptyActions')) + '</div>';
+      openActions.forEach(function (item) {
+        html += taskCard(item, { check: true, tab: 'hoy', manage: true });
+      });
+      html += '</section>';
+
+      html += '<section id="sec-missing"><h2>' + esc(t('missing')) + '</h2><p class="help">' + esc(t('missingHelp')) + '</p>';
+      if (!(data.missing || []).length) html += '<div class="empty">' + esc(t('emptyMissing')) + '</div>';
+      (data.missing || []).forEach(function (item) {
+        html += taskCard(item, { check: true, tab: 'hoy' });
+      });
+      html += '</section>';
+
+      html += '<section id="sec-calendar"><h2>' + esc(t('calendar')) + '</h2><p class="help">' + esc(t('calendarHelp')) + '</p><div class="filters">';
+      html += chip('todos', t('all'));
+      html += chip('familia', t('family'));
+      (hub.kids || []).forEach(function (kid) { html += chip(kid.name, kid.name); });
+      html += '</div>';
+      var events = (data.calendar || []).filter(function (item) {
+        if (ui.filter === 'todos') return true;
+        if (ui.filter === 'familia') return norm(item.who) === 'familia' || norm(item.who) === 'family';
+        return norm(item.who) === norm(ui.filter);
+      });
+      if (!events.length) html += '<div class="empty">' + esc(t('emptyCalendar')) + '</div>';
+      events.forEach(function (item) {
+        html += taskCard({
+          who: item.who,
+          what: item.title,
+          due: item.due,
+          time: item.time,
+          detail: item.detail,
+          unconfirmed: item.unconfirmed,
+          inferred: item.inferred,
+          nativeDate: item.nativeDate,
+          key: item.key
+        }, {});
+      });
+      html += '</section>';
+
+      html += '<section id="sec-news"><h2>' + esc(t('whatsNew')) + '</h2><p class="help">' + esc(t('whatsHelp')) + '</p>';
+      if (!(data.whatsNew || []).length) html += '<div class="empty">' + esc(t('emptyNews')) + '</div>';
+      html += '<ul class="flat">';
+      (data.whatsNew || []).forEach(function (item) {
+        html += '<li><strong>' + esc(item.date || '') + '</strong><div>' + esc(item.change || '') + '</div></li>';
+      });
+      html += '</ul></section>';
+
+      html += '<section id="sec-chores"><h2>' + esc(t('chores')) + '</h2><p class="help">' + esc(t('choresHelp')) + '</p>';
+      if (hub.config.pointsEnabled) {
+        html += '<div class="kids">';
+        (hub.balances || []).forEach(function (row) {
+          html += '<div class="kid">' + esc(row.who) + ' · ' + esc(t('balance')) + ' ' + esc(row.points) + '</div>';
+        });
+        html += '</div>';
+      }
+      html += '<button type="button" class="btn" data-act="toggle-chore">' + esc(t('addChore')) + '</button>';
+      if (ui.showChore) html += choreForm();
+      if (!(data.chores || []).length) html += '<div class="empty">' + esc(t('emptyChores')) + '</div>';
+      (data.chores || []).forEach(function (item) {
+        html += taskCard(item, { check: true, tab: 'quehacer', points: hub.config.pointsEnabled });
+      });
+      html += '</section>';
+
+      if (hub.config.pointsEnabled) {
+        html += '<section id="sec-rewards"><h2>' + esc(t('rewards')) + '</h2><p class="help">' + esc(t('rewardsHelp')) + '</p>';
+        (data.rewards || []).forEach(function (item) {
+          html += '<article class="card" style="border-left-color:' + esc(safeHex(hub.config.familyColor, '#0D9488')) + '"><strong>' + esc(item.name) + '</strong><div class="muted">' + esc(item.cost) + ' ' + esc(t('points')) + '</div>';
+          html += '<form class="stack" data-form="redeem"><input type="hidden" name="reward" value="' + esc(item.name) + '"><label><span>' + esc(t('who')) + '</span><input name="who" list="people" required autocomplete="off"></label><button class="btn" type="submit">' + esc(t('redeem')) + '</button></form></article>';
+        });
+        (data.ledger || []).forEach(function (row) {
+          var pending = norm(row.status).indexOf('pend') === 0 || norm(row.status) === 'pending';
+          html += '<article class="card" style="border-left-color:#78716c"><div class="who">' + esc(row.who) + '</div><div>' + esc(row.reason) + ' · ' + esc(row.points) + '</div><div class="muted">' + esc(row.date) + ' · ' + esc(pending ? t('pending') : t('confirmed')) + '</div>';
+          if (pending && (norm(row.type) === 'canjeado' || norm(row.type) === 'redeemed')) {
+            html += '<div class="actions"><button type="button" class="btn" data-act="confirm" data-row="' + esc(row.row) + '">' + esc(t('confirm')) + '</button></div>';
+          }
+          html += '</article>';
+        });
+        html += '</section>';
+      }
+
+      html += '<section id="sec-safety"><h2>' + esc(t('safety')) + '</h2><p class="help">' + esc(hub.config.liveLocation ? t('safetyOn') : t('safetyOff')) + '</p>';
+      if (!(data.safety || []).length) html += '<div class="empty">' + esc(t('emptySafety')) + '</div>';
+      (data.safety || []).forEach(function (item) {
+        html += '<article class="card" style="border-left-color:' + esc(colorFor(item.who || 'Familia')) + '"><div class="who">' + esc(item.type) + (item.who ? ' · ' + esc(item.who) : '') + '</div><div>' + esc(item.detail) + '</div>' + (item.notes ? '<div class="muted">' + esc(item.notes) + '</div>' : '') + '</article>';
+      });
+      html += '<h3>' + esc(t('checkin')) + '</h3><form class="stack" data-form="checkin"><label><span>' + esc(t('who')) + '</span><input name="who" list="people" required autocomplete="off"></label>';
+      html += '<button class="btn" name="phrase" value="' + esc(t('arrived')) + '" type="submit">' + esc(t('arrived')) + '</button>';
+      html += '<button class="btn-quiet" name="phrase" value="' + esc(t('pickedUp')) + '" type="submit">' + esc(t('pickedUp')) + '</button></form>';
+      html += '</section>';
+
+      html += '<section><h2>' + esc(t('kids')) + '</h2><div class="kids">';
+      (hub.kids || []).forEach(function (kid) {
+        var expired = norm(kid.linkStatus) === 'caducado' || norm(kid.linkStatus) === 'expired';
+        html += '<article class="card" style="border-left-color:' + esc(safeHex(kid.color, '#3B82F6')) + '"><div class="who"><span class="dot" style="background:' + esc(safeHex(kid.color, '#3B82F6')) + '"></span> ' + esc(kid.name) + '</div>';
+        html += '<div>' + esc(kid.grade) + '</div><div class="muted">' + esc(kid.teacher) + '</div>';
+        html += '<div>' + esc(kid.grades) + '</div>';
+        if (kid.report) html += '<div class="muted">' + esc(t('report')) + ': ' + esc(kid.report) + '</div>';
+        if (expired) html += '<div class="notice">' + esc(t('expired')) + '</div>';
+        html += '</article>';
+      });
+      html += '</div></section>';
+      html += peopleOptions();
+      html += '<p class="footer">' + esc(t('footer')) + '</p>';
+      root.innerHTML = html;
+      document.documentElement.lang = ui.lang === 'en' ? 'en' : 'es';
+      document.title = t('title');
+    }
+
+    function headingFrom(source) {
+      var day = source && source.today;
+      if (!day || !day.y || !day.m || !day.d) return (source && source.todayLabel) || '';
+      var stamp = new Date(Date.UTC(day.y, day.m - 1, day.d));
+      if (stamp.getUTCFullYear() !== day.y || stamp.getUTCMonth() !== day.m - 1 || stamp.getUTCDate() !== day.d) {
+        return source.todayLabel || '';
+      }
+      var names = ui.lang === 'en'
+        ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+        : ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+      var months = ui.lang === 'en'
+        ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+        : ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+      return names[stamp.getUTCDay()] + ' ' + day.d + ' ' + months[day.m - 1] + ' ' + day.y;
+    }
+
+    function chip(value, label) {
+      var pressed = norm(ui.filter) === norm(value);
+      return '<button type="button" class="chip" data-act="filter" data-filter="' + esc(value) + '" aria-pressed="' + pressed + '">' + esc(label) + '</button>';
+    }
+
+    function actionForm() {
+      return '<form class="stack" data-form="action"><label><span>' + esc(t('due')) + '</span><input name="due" placeholder="' + esc(t('dueHint')) + '" autocomplete="off"></label>' +
+        '<label><span>' + esc(t('who')) + '</span><input name="who" list="people" required autocomplete="off"></label>' +
+        '<label><span>' + esc(t('what')) + '</span><input name="what" required autocomplete="off"></label>' +
+        '<label><span>' + esc(t('notes')) + '</span><input name="notes" autocomplete="off"></label>' +
+        '<button class="btn" type="submit">' + esc(t('save')) + '</button></form>';
+    }
+
+    function choreForm() {
+      return '<form class="stack" data-form="chore"><label><span>' + esc(t('due')) + '</span><input name="due" placeholder="' + esc(t('dueHint')) + '" autocomplete="off"></label>' +
+        '<label><span>' + esc(t('who')) + '</span><input name="who" list="people" required autocomplete="off"></label>' +
+        '<label><span>' + esc(t('chore')) + '</span><input name="what" required autocomplete="off"></label>' +
+        '<label><span>' + esc(t('points')) + '</span><input name="points" inputmode="numeric" value="0" autocomplete="off"></label>' +
+        '<label><span>' + esc(t('recurrence')) + '</span><select name="recurrence"><option value="ninguna">' + esc(t('none')) + '</option><option value="diaria">' + esc(t('daily')) + '</option><option value="semanal">' + esc(t('weekly')) + '</option></select></label>' +
+        '<button class="btn" type="submit">' + esc(t('save')) + '</button></form>';
+    }
+
+    function boot() {
+      var root = document.getElementById('app');
+      root.addEventListener('click', onClick);
+      root.addEventListener('change', onChange);
+      root.addEventListener('submit', onSubmit);
+      if (isLocalDemo()) {
+        hub = demoHub();
+        ui.lang = 'es';
+        render();
+        return;
+      }
+      root.textContent = I18N.es.loading;
+      google.script.run.withSuccessHandler(function (next) {
+        hub = next || { ok: false, es: I18N.es.reach, en: I18N.en.reach };
+        if (hub.config && hub.config.language === 'en') ui.lang = 'en';
+        render();
+      }).withFailureHandler(function () {
+        hub = { ok: false, es: I18N.es.reach, en: I18N.en.reach };
+        render();
+      }).obtenerCentro();
+    }
+
+    function onClick(event) {
+      var node = event.target.closest('[data-act]');
+      if (!node) return;
+      var act = node.getAttribute('data-act');
+      if (act === 'lang') {
+        ui.lang = node.getAttribute('data-lang');
+        ui.langSet = true;
+        render();
+        return;
+      }
+      if (act === 'filter') {
+        ui.filter = node.getAttribute('data-filter');
+        render();
+        return;
+      }
+      if (act === 'toggle-action') { ui.showAction = !ui.showAction; render(); return; }
+      if (act === 'toggle-chore') { ui.showChore = !ui.showChore; render(); return; }
+      if (act === 'edit') { ui.editing = node.getAttribute('data-key'); render(); return; }
+      if (act === 'cancel-edit') { ui.editing = ''; render(); return; }
+      if (act === 'delete') { call('borrarAccion', { key: node.getAttribute('data-key') }); return; }
+      if (act === 'forget') {
+        if (!window.confirm(t('forgetAsk'))) return;
+        call('olvidarItem', { key: node.getAttribute('data-key'), tab: node.getAttribute('data-tab') || 'hoy' });
+        return;
+      }
+      if (act === 'points') { call('anotarPuntos', { key: node.getAttribute('data-key') }); return; }
+      if (act === 'confirm') { call('confirmarCanje', { row: node.getAttribute('data-row') }); return; }
+    }
+
+    function onChange(event) {
+      var box = event.target.closest('[data-check]');
+      if (!box) return;
+      call('marcarHecho', {
+        tab: box.getAttribute('data-tab'),
+        key: box.getAttribute('data-key'),
+        done: box.checked
+      });
+    }
+
+    function onSubmit(event) {
+      var form = event.target;
+      if (!form.getAttribute || !form.getAttribute('data-form')) return;
+      event.preventDefault();
+      var data = {};
+      new FormData(form).forEach(function (value, key) { data[key] = value; });
+      var kind = form.getAttribute('data-form');
+      if (kind === 'checkin') {
+        var submitter = event.submitter;
+        data.phrase = submitter ? submitter.value : data.phrase;
+      }
+      var map = { action: 'agregarAccion', edit: 'editarAccion', chore: 'agregarQuehacer', redeem: 'pedirCanje', checkin: 'registrarCheckin' };
+      if (kind === 'edit') data.key = form.getAttribute('data-key');
+      if (kind === 'action') ui.showAction = false;
+      if (kind === 'chore') ui.showChore = false;
+      if (kind === 'edit') ui.editing = '';
+      call(map[kind], data);
+    }
+
+    function call(name, payload) {
+      if (isLocalDemo()) {
+        applyDemo(name, payload || {});
+        ui.notice = t('demoNote');
+        render();
+        return;
+      }
+      google.script.run.withSuccessHandler(function (result) {
+        if (result && result.ok === false) ui.notice = ui.lang === 'en' ? result.en : result.es;
+        else ui.notice = '';
+        google.script.run.withSuccessHandler(function (next) {
+          hub = next;
+          if (!ui.langSet && next && next.config && next.config.language === 'en') ui.lang = 'en';
+          render();
+        }).withFailureHandler(function () {
+          ui.notice = t('reach');
+          render();
+        }).obtenerCentro();
+      }).withFailureHandler(function () {
+        ui.notice = t('reach');
+        render();
+      })[name](payload || {});
+    }
+
+    function applyDemo(name, payload) {
+      if (name === 'marcarHecho') {
+        var pools = payload.tab === 'quehacer' ? [hub.choresRaw] : [hub.actionsRaw, hub.missing];
+        pools.forEach(function (pool) {
+          (pool || []).forEach(function (row) {
+            if (row.key === payload.key) row.done = !!payload.done;
+          });
+        });
+      }
+      if (name === 'agregarAccion') {
+        hub.actionsRaw.push({ key: 'new-' + hub.actionsRaw.length, due: payload.due || 'Pronto', who: payload.who, what: payload.what, notes: payload.notes || '', done: false, duePast: false, section: 'Para ustedes' });
+      }
+      if (name === 'editarAccion') {
+        hub.actionsRaw.forEach(function (row) {
+          if (row.key !== payload.key) return;
+          row.due = payload.due || row.due;
+          row.who = payload.who || row.who;
+          row.what = payload.what || row.what;
+          row.notes = payload.notes || '';
+        });
+      }
+      if (name === 'borrarAccion' || name === 'olvidarItem') {
+        var list = payload.tab === 'quehacer' ? 'choresRaw' : 'actionsRaw';
+        hub[list] = (hub[list] || []).filter(function (row) { return row.key !== payload.key; });
+      }
+      if (name === 'agregarQuehacer') {
+        hub.choresRaw.push({ key: 'chore-' + hub.choresRaw.length, due: payload.due || 'Pronto', who: payload.who, what: payload.what, notes: '', done: false, duePast: false, points: Number(payload.points) || 0, recurrence: payload.recurrence || 'ninguna' });
+      }
+      if (name === 'registrarCheckin') {
+        hub.safety.push({ type: 'check-in', who: payload.who, detail: payload.phrase, notes: 'Check-in voluntario. No es una ubicación.' });
+      }
+      if (name === 'pedirCanje') {
+        hub.ledger.push({ row: 'demo-' + hub.ledger.length, who: payload.who, reason: payload.reward, points: 5, date: '30 nov', type: 'canjeado', status: 'pendiente' });
+      }
+      if (name === 'confirmarCanje') {
+        hub.ledger.forEach(function (row) { if (String(row.row) === String(payload.row)) row.status = 'confirmado'; });
+      }
+    }
+
+    function demoHub() {
+      return {
+        ok: true,
+        demo: true,
+        warn: '',
+        today: { y: 2026, m: 11, d: 30 },
+        todayLabel: 'lunes 30 nov 2026',
+        config: {
+          familyName: '{{FAMILY_NAME}}',
+          language: 'es',
+          liveLocation: false,
+          weekStart: 'domingo',
+          pointsEnabled: true,
+          familyColor: '#0D9488'
+        },
+        kids: [
+          { name: '{{CHILD_1}}', grade: '{{CHILD_1_GRADE}}', teacher: '{{TEACHER_1}}', color: '#3B82F6', grades: 'Lectura 90; Matemáticas 85', report: '15 ene', linkStatus: 'vigente' },
+          { name: '{{CHILD_2}}', grade: 'no consta en el expediente', teacher: 'no consta en el expediente', color: '#8B5CF6', grades: 'no consta en el expediente', report: '', linkStatus: 'no aplica' }
+        ],
+        actionsRaw: [
+          { key: 'a1', due: '2 ene', who: '{{CHILD_1}}', what: 'Entregar el formulario de la excursión', notes: 'Ejemplo. Sale de un boletín docente.', done: false, duePast: true },
+          { key: 'a2', due: 'Pronto', who: '{{CHILD_2}}', what: 'Comprar el material del reto de clase', notes: 'Ejemplo. Sin fecha, la clave usa Pronto.', done: false, duePast: false },
+          { key: 'a3', due: '20 mar', who: 'Familia', what: 'Preparar la merienda de la salida', notes: 'Ejemplo ya marcado. El refresco no lo destilda.', done: true, duePast: true }
+        ],
+        missing: [
+          { key: 'm1', due: '3 feb', who: '{{CHILD_1}}', what: 'Ensayo de ciencias', notes: 'Ejemplo de trabajo faltante. El informe marca 0.', done: false, oldest: true, overdue: true },
+          { key: 'm2', due: '28 mar', who: '{{CHILD_1}}', what: 'Lámina de historia', notes: 'Ejemplo más nuevo.', done: false, oldest: false, overdue: false }
+        ],
+        calendar: [
+          { key: 'c1', due: '20 mar', who: 'Familia', title: 'Fiesta de cumpleaños', time: '16:00', detail: 'Calendario: Fiesta de cumpleaños, 16:00. ¿Qué preparamos de comer?' },
+          { key: 'c2', due: '4 mar', who: '{{CHILD_1}}', title: 'Concierto escolar', time: '18:30', detail: 'Calendario: Concierto escolar, 18:30. Llegada 18:00. Vestimenta: no consta en el expediente. [sin confirmar]', unconfirmed: true },
+          { key: 'c3', due: '4 mar', who: '{{CHILD_1}}', title: 'Concierto escolar', time: '19:00', detail: 'Calendario: Concierto escolar, 19:00. La otra fuente no coincide. [sin confirmar]', unconfirmed: true }
+        ],
+        whatsNew: [
+          { date: '15 mar', change: '{{CHILD_1}}: el informe nuevo sustituye al anterior.' },
+          { date: '15 mar', change: 'El concierto del 4 mar tiene dos horas. Sin confirmar.' }
+        ],
+        choresRaw: [
+          { key: 'q1', due: 'diaria', who: '{{CHILD_1}}', what: 'Poner la mesa', notes: 'Ejemplo. La mesa queda lista.', done: false, duePast: false, points: 1 },
+          { key: 'q2', due: 'domingo', who: '{{CHILD_2}}', what: 'Sacar la basura', notes: 'Ejemplo semanal.', done: false, duePast: true, points: 2 },
+          { key: 'q3', due: 'diaria', who: 'Familia', what: 'Cuidar la mascota', notes: 'Ejemplo de toda la casa.', done: false, duePast: false, points: 1 }
+        ],
+        rewards: [
+          { name: 'Elegir la película familiar', cost: 10 },
+          { name: 'Salida al parque', cost: 8 }
+        ],
+        ledger: [
+          { row: 2, date: '15 mar', who: '{{CHILD_1}}', points: 1, reason: 'Poner la mesa', type: 'ganado', status: 'confirmado' }
+        ],
+        balances: [
+          { who: '{{CHILD_1}}', points: 1 },
+          { who: '{{CHILD_2}}', points: 0 }
+        ],
+        safety: [
+          { type: 'contacto', who: '{{PARENT_1}}', detail: '{{EMERGENCY_CONTACT_1}}', notes: 'Ejemplo. El dato real solo vive en la hoja de la familia.' },
+          { type: 'recogida', who: '{{CHILD_1}}', detail: 'Recoger a {{CHILD_1}} a las 17:00. Plan B: {{PARENT_2}}.', notes: 'Ejemplo de plan. No es un mapa.' },
+          { type: 'acuerdo', who: 'Familia', detail: 'La ubicación en vivo está apagada. Compartimos planes y check-in.', notes: 'Valor por defecto.' }
+        ]
+      };
+    }
+
+    boot();
+  </script>
+</body>
+</html>

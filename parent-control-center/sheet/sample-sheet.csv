@@ -1,0 +1,63 @@
+# Ejemplo con marcadores. No son personas reales.
+# Example with placeholders. Not real people.
+
+# Pestaña: Hoy y esta semana
+Hecho,Entrega,Quién,Qué hay que hacer,Notas,Sección
+FALSE,2 ene,{{CHILD_1}},Entregar el formulario de la excursión,Ejemplo. Sale de un boletín docente.,Para ustedes
+FALSE,Pronto,{{CHILD_2}},Comprar el material del reto de clase,"Ejemplo. Sin fecha, la clave usa Pronto.",Para ustedes
+TRUE,20 mar,Familia,Preparar la merienda de la salida,Ejemplo ya marcado. El refresco no lo destilda.,Para ustedes
+FALSE,3 feb,{{CHILD_1}},Ensayo de ciencias,Ejemplo de trabajo faltante. El informe marca 0.,Trabajo faltante
+FALSE,28 mar,{{CHILD_1}},Lámina de historia,Ejemplo más nuevo.,Trabajo faltante
+
+# Pestaña: Calendario
+Fecha,Quién,Título,Detalle,Hora,Origen
+20 mar,Familia,Fiesta de cumpleaños,"Calendario: Fiesta de cumpleaños, 16:00. ¿Qué preparamos de comer?",16:00,evento
+4 mar,{{CHILD_1}},Concierto escolar,"Calendario: Concierto escolar, 18:30. Llegada 18:00. Vestimenta: no consta en el expediente. [sin confirmar]",18:30,evento
+4 mar,{{CHILD_1}},Concierto escolar,"Calendario: Concierto escolar, 19:00. La otra fuente no coincide. [sin confirmar]",19:00,evento
+2 ene,{{CHILD_1}},Entregar el formulario de la excursión,Proyección de una acción abierta.,,accion
+
+# Pestaña: Niños
+Nombre,Grado,Docente,Sigue calificaciones,Color,Escuela,Informe,Estado del enlace,Resumen de notas,Notas
+{{CHILD_1}},{{CHILD_1_GRADE}},{{TEACHER_1}},sí,#3B82F6,{{SCHOOL_NAME}},15 ene,vigente,Lectura 90; Matemáticas 85,Ejemplo con boletín.
+{{CHILD_2}},no consta en el expediente,no consta en el expediente,no,#8B5CF6,{{SCHOOL_NAME}},,no aplica,no consta en el expediente,Ejemplo sin boletín.
+
+# Pestaña: Qué hay de nuevo
+Fecha,Qué cambió
+15 mar,{{CHILD_1}}: el informe nuevo sustituye al anterior.
+15 mar,El concierto del 4 mar tiene dos horas. Sin confirmar.
+
+# Pestaña: Quehaceres y recompensas
+Hecho,Entrega o día,Quién,Quehacer,Puntos,Recurrencia,Notas
+FALSE,diaria,{{CHILD_1}},Poner la mesa,1,diaria,Ejemplo. La mesa queda lista.
+FALSE,domingo,{{CHILD_2}},Sacar la basura,2,semanal,Ejemplo semanal.
+FALSE,diaria,Familia,Cuidar la mascota,1,diaria,Ejemplo de toda la casa.
+
+# Pestaña: Catálogo de recompensas
+Recompensa,Costo en puntos,Requiere adulto,Notas
+Elegir la película familiar,10,sí,Un adulto confirma el canje.
+Salida al parque,8,sí,Ejemplo genérico.
+Media hora extra de juego,5,sí,Ejemplo genérico.
+
+# Pestaña: Movimientos de puntos
+Fecha,Quién,Puntos,Motivo,Tipo,Estado
+15 mar,{{CHILD_1}},1,Poner la mesa,ganado,confirmado
+
+# Pestaña: Seguridad
+Tipo,Detalle,Quién,Visible para,Vigente hasta,Notas
+contacto,{{EMERGENCY_CONTACT_1}},{{PARENT_1}},Familia,,Ejemplo. El dato real solo vive en la hoja de la familia.
+recogida,Recoger a {{CHILD_1}} a las 17:00. Plan B: {{PARENT_2}}.,{{CHILD_1}},Familia,20 mar,Ejemplo de plan. No es un mapa.
+acuerdo,La ubicación en vivo está apagada. Compartimos planes y check-in.,Familia,Familia,,Valor por defecto.
+
+# Pestaña: Ajustes
+Clave,Valor
+nombre_familia,{{FAMILY_NAME}}
+idioma,es
+semana_empieza,domingo
+puntos,no
+ubicacion_en_vivo,no
+color_familia,#0D9488
+cadena_estado,libre
+cadena_inicio,
+
+# Pestaña: No restaurar
+Clave,Motivo

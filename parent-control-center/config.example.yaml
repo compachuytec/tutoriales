@@ -1,0 +1,86 @@
+# Centro familiar — plantilla.
+# Copia este archivo a config.yaml y rellénalo. config.yaml no se sube a git.
+# Family hub template.
+# Copy this file to config.yaml and fill it in. config.yaml is gitignored.
+#
+# Si un dato no existe, déjalo vacío. No inventes.
+# El bot debe decir "no consta en el expediente" / "not on record".
+# If you do not have a fact, leave it empty. Do not invent it.
+
+bot:
+  name: "{{BOT_NAME}}"
+  timezone: "{{TIMEZONE}}"
+  language: "{{LANGUAGE}}"
+  week_start: "{{WEEK_START}}"
+
+family:
+  name: "{{FAMILY_NAME}}"
+  parents:
+    - id: PARENT_1
+      name: "{{PARENT_1}}"
+      nickname: "{{PARENT_1_NICKNAME}}"
+      role: operator
+    - id: PARENT_2
+      name: "{{PARENT_2}}"
+      nickname: "{{PARENT_2_NICKNAME}}"
+      role: adult
+  children:
+    - id: CHILD_1
+      name: "{{CHILD_1}}"
+      grade: "{{CHILD_1_GRADE}}"
+      teacher: "{{TEACHER_1}}"
+      track_grades: true
+      color: "#3B82F6"
+      school: "{{SCHOOL_NAME}}"
+    - id: CHILD_2
+      name: "{{CHILD_2}}"
+      grade: ""
+      teacher: ""
+      track_grades: false
+      color: "#8B5CF6"
+      school: "{{SCHOOL_NAME}}"
+
+school:
+  name: "{{SCHOOL_NAME}}"
+  platform: "{{SCHOOL_PLATFORM}}"
+  report_link_ttl_days: 14
+
+sheet:
+  id: "{{SHEET_ID}}"
+  title: "{{FAMILY_NAME}} — Centro familiar"
+  shared_page_url: "{{SHARED_PAGE_URL}}"
+
+calendar:
+  provider: "{{CALENDAR_PROVIDER}}"
+  frame: "{{CALENDAR_FRAME}}"
+  frame_linked_calendar: "{{FRAME_LINKED_CALENDAR}}"
+
+summary:
+  recipients: "{{SUMMARY_RECIPIENTS}}"
+  channel: "{{SUMMARY_CHANNEL}}"
+  read_time: "06:00"
+  send_time: "06:30"
+
+safety:
+  live_location: false
+  checkin_channel: "{{CHECKIN_CHANNEL}}"
+
+chores:
+  points_enabled: false
+
+modules:
+  escuela: true
+  calendario: true
+  quehaceres: true
+  seguridad: true
+  resumen: true
+
+# Notas de forma, no de una casa real:
+# timezone: zona IANA. Una forma válida y genérica es Etc/UTC.
+# language: es (defecto) o en.
+# week_start: sunday (defecto) o monday. En la hoja, domingo.
+# calendar.provider: google, icloud, outlook o none.
+# calendar.frame: none, o el producto del marco (ejemplo de producto: skylight).
+# summary.channel: whatsapp_web, whatsapp_cloud, email o manual.
+# No escribas aquí contraseñas, tokens ni números de teléfono.
+# Esos datos viven en el conector o en la hoja de la familia, nunca en git.
