@@ -2,7 +2,9 @@
 
 Ayudante para crear, cambiar o borrar eventos, incluidas las series, en el calendario de la familia. El calendario de iCloud es la fuente de verdad. El marco solo lo muestra.
 
-No pongas el Apple ID real en este archivo. Va en `config.yaml` (`icloud.apple_id`) o en `ICLOUD_APPLE_ID`. La contraseña de app va solo en `ICLOUD_APP_PASSWORD`. El cliente no la lee del yaml, no la acepta como argumento y no la imprime.
+Las lecturas y las escrituras van por aquí, con el paquete `caldav`. No uses el teléfono del operador para crear o cambiar eventos.
+
+No pongas el Apple ID real en este archivo. Va en `config.yaml` (`icloud.apple_id`) o en `ICLOUD_APPLE_ID`. La contraseña es una de app, con la forma `xxxx-xxxx-xxxx-xxxx`, creada en account.apple.com, Sign-In and Security, App-Specific Passwords. Vive solo en `ICLOUD_APP_PASSWORD`. El cliente no la lee del yaml, no la acepta como argumento y no la imprime. Si cambia la contraseña de la cuenta de Apple, todas las de app quedan revocadas: hay que crear otra.
 
 ## Preparar
 
@@ -30,4 +32,4 @@ Al editar una serie completa, no muevas `DTSTART` a después de hoy: la ocurrenc
 
 La zona sale de `icloud.timezone`. Si el marcador sigue vacío, el cliente usa `Etc/UTC` y el resultado no va a coincidir con la casa: rellena la zona antes de escribir eventos.
 
-El marco puede tardar en copiar un cambio. No crees un evento nativo de Skylight para tapar el hueco. Está en [../LOGICA.md](../LOGICA.md).
+El marco copia a su ritmo. Un evento creado aquí puede tardar horas en verse, y al llegar a veces queda asignado a toda la familia. No crees un nativo para tapar el hueco. Cuando aparezca, reasigna la categoría de la persona correcta. Está en [../LOGICA.md](../LOGICA.md) y en [../PROBLEMAS.md](../PROBLEMAS.md).

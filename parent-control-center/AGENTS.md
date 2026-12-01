@@ -20,6 +20,6 @@ No los pidas para pegarlos en el chat si puedes evitarlo, y nunca los escribas e
 
 ## Cada mañana
 
-La cadena está en [routines/daily-chain.md](routines/daily-chain.md). Lectura a la hora `summary.read_time` (fábrica 06:00). Resumen a `summary.send_time` (fábrica 06:30), por el bot local. Si `/status` dice `qr`, no envíes: avisa al operador.
+La cadena está en [routines/daily-chain.md](routines/daily-chain.md). Lectura a la hora `summary.read_time` (fábrica 06:00), por CalDAV. Resumen a `summary.send_time` (fábrica 06:30), corto y por niño, por el bot local. Si `/status` dice `qr`, no envíes: avisa al operador.
 
 La lógica de qué va al calendario, a un quehacer, a un pendiente o a Missing Work está en [LOGICA.md](LOGICA.md). El calendario de iCloud es la fuente de verdad de los eventos.

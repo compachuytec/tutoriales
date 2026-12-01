@@ -50,6 +50,7 @@ parent-control-center/
   apps-script/          página (Code.gs, Skylight.gs, index.html)
   icloud/               CalDAV
   whatsapp-bot/         bot local
+  skylight-mcp/         arranque del conector, con .env local
   prompts/              instrucciones y plantilla del resumen
   routines/daily-chain.md
   modules/              reglas por tema

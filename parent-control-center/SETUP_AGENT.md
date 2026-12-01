@@ -58,12 +58,14 @@ Verificación: con las propiedades ya cargadas, `diagnosticoPagina` lista person
 
 El calendario se comparte al marco. El ayudante es `icloud/caldav_client.py`.
 
-1. La persona crea una contraseña de app en su Apple ID y la deja en el entorno: `ICLOUD_APP_PASSWORD`. No uses la contraseña normal de Apple.
+1. La persona crea una contraseña de app en account.apple.com, Sign-In and Security, App-Specific Passwords. Tiene la forma `xxxx-xxxx-xxxx-xxxx`. La deja en el entorno: `ICLOUD_APP_PASSWORD`. No uses la contraseña normal de Apple. Si esa contraseña de la cuenta cambia, las de app se revocan y hay que crear otra. El cliente no la imprime.
 2. En esta carpeta: `python3 -m venv icloud/.venv`, activa, `pip install -r icloud/requirements.txt`.
 3. `ICLOUD_APP_PASSWORD` en el entorno, y `python icloud/caldav_client.py`. Tiene que imprimir `connection: OK` y `family_calendar: OK`. No imprime el Apple ID ni la URL.
 4. A partir de ahí el asistente importa `create_event`, `update_event`, `delete_event` y `list_events`. Al editar una serie, llama `series_includes_today` antes de guardar. Ver [LOGICA.md](LOGICA.md).
 
-Verificación: un evento de prueba, con un título obvio tipo «Prueba PCC», aparece en iCloud y, cuando el marco alcanza a copiarlo, en Skylight. Luego se borra. Si el marco tarda, no crees un nativo: es el desfase de [PROBLEMAS.md](PROBLEMAS.md).
+Verificación: un evento de prueba, con un título obvio tipo «Prueba PCC», aparece en iCloud y, cuando el marco alcanza a copiarlo, en Skylight. Puede tardar horas. Si llega asignado a toda la familia, reasigna la categoría correcta y luego bórralo. Si el marco tarda, no crees un nativo: es el desfase de [PROBLEMAS.md](PROBLEMAS.md).
+
+Para el conector MCP del asistente, si hace falta, sigue [skylight-mcp/README.md](skylight-mcp/README.md). La contraseña va en `.env` con `chmod 600`, y se arranca con `run.sh`. No es la misma casilla que el formulario de la página.
 
 ## 5. Google: hoja y página
 
@@ -115,7 +117,7 @@ Verificación: `/status` es `connected`, `/groups` muestra el grupo, un envío d
 Créalas en el asistente, en `family.timezone`. No añadas una tercera. El texto para pegar está en [routines/daily-chain.md](routines/daily-chain.md). La plantilla del mensaje, en [prompts/daily-summary-template.es.md](prompts/daily-summary-template.es.md).
 
 - Lectura (`summary.read_time`, fábrica 06:00): lee, ordena, no envía.
-- Resumen (`summary.send_time`, fábrica 06:30): si el bot está caído, `./start.sh`. Si `/status` es `qr` o no está `connected`, no envíes y avisa a `whatsapp.alert_recipient` o al operador. Si está conectado, POST a `/send.php` con el `group_id`. Si el POST falla, no digas que salió: entrega el texto en el chat del operador.
+- Resumen (`summary.send_time`, fábrica 06:30): texto corto, por niño, como la plantilla. Si el bot está caído, `./start.sh`. Si `/status` es `qr` o no está `connected`, no envíes y avisa a `whatsapp.alert_recipient` o al operador. Si está conectado, POST a `/send.php` con el `group_id`. Si el POST falla, no digas que salió: entrega el texto en el chat del operador.
 
 ## 8. Lista final
 
@@ -128,4 +130,4 @@ Créalas en el asistente, en `family.timezone`. No añadas una tercera. El texto
 - [ ] Formulario de Skylight guardado por el dueño. La contraseña no está en el yaml ni en el chat.
 - [ ] Bot en `127.0.0.1`, `/status` connected, grupo anotado, envío de prueba hecho.
 - [ ] Dos rutinas, 06:00 y 06:30 (o las horas que eligieron), con la plantilla del resumen.
-- [ ] `ICLOUD_APP_PASSWORD`, `apikey.txt` y `auth/` fuera de git.
+- [ ] `ICLOUD_APP_PASSWORD`, `apikey.txt`, `auth/` y `skylight-mcp/.env` fuera de git.

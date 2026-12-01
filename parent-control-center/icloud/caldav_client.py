@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """iCloud CalDAV helper for the family calendar named in config.yaml.
 
-Credentials: Apple ID from config or ICLOUD_APPLE_ID; app-specific password
-ONLY from env ICLOUD_APP_PASSWORD. Never print, log, or write the password.
+This is the path for calendar reads and writes. It does not use the phone.
+
+Credentials: Apple ID from config or ICLOUD_APPLE_ID. The app-specific password
+(shape xxxx-xxxx-xxxx-xxxx, created at account.apple.com under Sign-In and
+Security, App-Specific Passwords) comes ONLY from the environment variable
+ICLOUD_APP_PASSWORD. Never print, log, or write that password. Changing the
+Apple account password revokes every app-specific password; create a new one.
 Calendar URL and display name come from config. This file has no account ids.
 """
 

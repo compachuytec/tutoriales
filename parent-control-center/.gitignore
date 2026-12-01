@@ -27,6 +27,7 @@ sheet/familia.csv
 
 # Bot de WhatsApp: sesión, clave, QR y registros. Nunca se suben.
 whatsapp-bot/auth/
+whatsapp-bot/auth.backup/
 whatsapp-bot/apikey.txt
 whatsapp-bot/qr.png
 whatsapp-bot/*.log
