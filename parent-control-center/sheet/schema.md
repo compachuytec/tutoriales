@@ -1,10 +1,23 @@
-# La hoja compartida
+# La hoja escolar
 
 Español primero. The English names of the tabs are in the tables.
 
-Título sugerido: `{{FAMILY_NAME}} — Centro familiar`.
+Título sugerido: `<FAMILY_NAME> — Centro familiar`.
 
-La hoja es la fuente de verdad de la página. La página lee en vivo: un cambio de datos no pide un despliegue nuevo. Solo se vuelve a desplegar la página cuando cambia su código. Si la URL cambia, se actualiza `{{SHARED_PAGE_URL}}` en la config, en el resumen y en cualquier sitio donde se muestre.
+La hoja no es el calendario. El calendario de iCloud es la fuente de verdad de los eventos. Esta hoja es el caché que la página lee para notas, faltantes, novedades y días sin clase. Un cambio de datos no pide un despliegue nuevo. Solo se vuelve a desplegar la página cuando cambia su código. Si la URL cambia, se actualiza `apps_script.page_url`.
+
+Pestañas que lee `loadSchoolCache_` en `apps-script/Code.gs`. El ejemplo ficticio (Kid A, Kid B) está en `school-cache.sample.csv`.
+
+| Pestaña | Columnas, por posición |
+|---|---|
+| `Kids` | 1 nombre o encabezado, 2 materia, 3 nota, 4 acción. «next event» en la materia no es una nota |
+| `Today & this week` | Al llegar a `KIDS MISSING WORK` o `TRABAJO FALTANTE`, las filas siguientes son faltantes: 2 entrega, 3 quién, 4 qué, 5 notas, hasta la próxima sección |
+| `Whats new` | 1 fecha, 2 texto. La página muestra las últimas 12 |
+| `Calendar` | 1 día o rango con guion, 3 título. «no school», «sin clases», «break» o «vacaciones» = sin clases. «half day», «medio día» o «salida temprano» = medio día |
+
+## Lo que esta hoja ya no manda
+
+Las secciones de más abajo describen el cuaderno de ejemplo del kit (casillas, claves, «no restaurar»). Siguen sirviendo si la familia anota ahí un borrador. La página en vivo no las usa para los pendientes ni para los eventos: eso está en el marco y en iCloud. No las trates como una segunda agenda.
 
 Compártela solo con las cuentas de la familia. Quien marca casillas necesita edición.
 

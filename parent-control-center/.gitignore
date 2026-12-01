@@ -24,3 +24,17 @@ client_secret*.json
 sheet/export*.csv
 sheet/*-real.csv
 sheet/familia.csv
+
+# Bot de WhatsApp: sesión, clave, QR y registros. Nunca se suben.
+whatsapp-bot/auth/
+whatsapp-bot/apikey.txt
+whatsapp-bot/qr.png
+whatsapp-bot/*.log
+whatsapp-bot/server.pid
+whatsapp-bot/node_modules/
+
+# iCloud: entorno local. La contraseña de app no va en un archivo.
+icloud/.venv/
+icloud/__pycache__/
+icloud/config.yaml
+__pycache__/

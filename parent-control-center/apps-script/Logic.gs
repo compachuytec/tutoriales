@@ -1,6 +1,7 @@
 /**
- * Reglas puras del Centro familiar.
+ * Reglas puras de la hoja de ejemplo (fechas en texto, casillas, claves).
  * No usa SpreadsheetApp ni la red: node puede probar este archivo.
+ * La página en vivo no pega este archivo. Esa página es Code.gs, Skylight.gs e index.html.
  * Las fechas de la hoja son texto plano. Este archivo no construye
  * valores de fecha para escribir en celdas.
  */

@@ -1,26 +1,134 @@
 /**
- * Página compartida y escrituras seguras del Centro familiar.
- * La hoja es la fuente de verdad. Esta página la lee en vivo.
- * Las casillas de la familia no se pisan al actualizar una fila.
- * Las fechas se escriben como texto plano.
+ * Parent Control Center — página diaria de la familia.
+ * Lee eventos, quehaceres y listas en vivo desde Skylight.
+ * El bloque escolar sale de la hoja indicada en SCHOOL_SHEET_ID.
+ * No marca quehaceres ni toca puntos.
+ * Nada de una casa real va en este archivo: todo sale de las propiedades del script.
  */
 
-function onOpen() {
-  SpreadsheetApp.getUi()
-    .createMenu('Centro familiar')
-    .addItem('Preparar pestañas', 'inicializarCentro')
-    .addItem('Cargar filas de ejemplo', 'cargarEjemplos')
-    .addToUi();
+var PCC_VERSION = 'v23';
+
+/** Lee una propiedad del script. Un marcador sin rellenar cuenta como vacío. */
+function pccProp_(key, fallback) {
+  var v = '';
+  try { v = PropertiesService.getScriptProperties().getProperty(key) || ''; } catch (e) { v = ''; }
+  v = String(v).replace(/^\s+|\s+$/g, '');
+  if (!v || v.indexOf('<') !== -1 || v.indexOf('{{') !== -1) return fallback == null ? '' : String(fallback);
+  return v;
+}
+
+function pccTz_() { return pccProp_('TIMEZONE', 'Etc/UTC'); }
+function pccTodoLabel_() { return pccProp_('TODO_LIST_LABEL', 'To-Do List'); }
+function pccMissingPrefix_() { return pccProp_('MISSING_LIST_PREFIX', 'Missing Work '); }
+
+var CONFIG_KEYS_ = [
+  'TIMEZONE', 'WEATHER_LAT', 'WEATHER_LON', 'WEATHER_PLACE', 'SCHOOL_SHEET_ID',
+  'SKYLIGHT_FRAME_ID', 'SKYLIGHT_EMAIL', 'SCRIPT_OWNER_EMAIL', 'PAGE_KEY',
+  'FAMILY_EMAILS', 'FAMILY_MEMBERS', 'TODO_LIST_LABEL', 'MISSING_LIST_PREFIX',
+  'PAGE_TITLE', 'FAMILY_NAME'
+];
+
+function assertNoSecrets_(obj) {
+  if (!obj || typeof obj !== 'object') return;
+  Object.keys(obj).forEach(function (k) {
+    if (/password|token|secret|apikey|api_key|app_password/i.test(k)) {
+      throw new Error('instalarConfig no guarda secretos (' + k + ').');
+    }
+    if (obj[k] && typeof obj[k] === 'object') assertNoSecrets_(obj[k]);
+  });
+}
+
+/** Copia la config (objeto o JSON) a las propiedades del script. No acepta contraseñas ni tokens. */
+function instalarConfig(json) {
+  var obj = json;
+  if (typeof json === 'string') obj = JSON.parse(json);
+  if (!obj || typeof obj !== 'object') return { ok: false, error: 'Pega un objeto JSON.' };
+  assertNoSecrets_(obj);
+  var flat = aplanarConfig_(obj);
+  var props = PropertiesService.getScriptProperties();
+  var wrote = [];
+  CONFIG_KEYS_.forEach(function (key) {
+    if (flat[key] == null || flat[key] === '') return;
+    var val = flat[key];
+    if (typeof val !== 'string') val = JSON.stringify(val);
+    if (val.indexOf('<') !== -1 || val.indexOf('{{') !== -1) return;
+    props.setProperty(key, val);
+    wrote.push(key);
+  });
+  return { ok: true, wrote: wrote };
+}
+
+function aplanarConfig_(obj) {
+  if (obj.TIMEZONE || obj.SKYLIGHT_FRAME_ID || obj.FAMILY_MEMBERS) return obj;
+  var out = {};
+  var fam = obj.family || {};
+  var loc = fam.location || obj.weather || {};
+  var sky = obj.skylight || {};
+  var school = obj.school || {};
+  var page = obj.apps_script || obj.page || {};
+  if (fam.timezone || obj.timezone) out.TIMEZONE = fam.timezone || obj.timezone;
+  if (fam.name) out.FAMILY_NAME = fam.name;
+  if (fam.members) out.FAMILY_MEMBERS = fam.members;
+  if (loc.latitude != null && String(loc.latitude) !== '') out.WEATHER_LAT = String(loc.latitude);
+  if (loc.longitude != null && String(loc.longitude) !== '') out.WEATHER_LON = String(loc.longitude);
+  if (loc.label || loc.place) out.WEATHER_PLACE = loc.label || loc.place;
+  if (school.sheet_id) out.SCHOOL_SHEET_ID = school.sheet_id;
+  if (sky.frame_id) out.SKYLIGHT_FRAME_ID = sky.frame_id;
+  if (sky.email) out.SKYLIGHT_EMAIL = sky.email;
+  if (sky.todo_list_label) out.TODO_LIST_LABEL = sky.todo_list_label;
+  if (sky.missing_work_prefix) out.MISSING_LIST_PREFIX = sky.missing_work_prefix;
+  if (page.owner_email) out.SCRIPT_OWNER_EMAIL = page.owner_email;
+  if (page.page_key) out.PAGE_KEY = page.page_key;
+  if (page.family_emails) out.FAMILY_EMAILS = page.family_emails;
+  if (page.title) out.PAGE_TITLE = page.title;
+  return out;
+}
+
+function familyRoster_() {
+  var raw = pccProp_('FAMILY_MEMBERS', '');
+  if (!raw) return [];
+  try {
+    var arr = JSON.parse(raw);
+    return Object.prototype.toString.call(arr) === '[object Array]' ? arr : [];
+  } catch (eRo) { return []; }
+}
+
+function weatherPoint_() {
+  var lat = pccProp_('WEATHER_LAT', '');
+  var lon = pccProp_('WEATHER_LON', '');
+  var place = pccProp_('WEATHER_PLACE', '');
+  if (!lat || !lon || isNaN(Number(lat)) || isNaN(Number(lon))) return null;
+  return { lat: Number(lat), lon: Number(lon), place: place || 'tu zona' };
+}
+
+
+/* Funciones que llama la página (google.script.run). Todo lo que regresan pasa por JSON:
+   google.script.run no acepta Date, funciones ni valores raros, y si los hay la página recibe null sin error. */
+function obtenerSkylight(opts) { return pccSafe_(obtenerSkylightRaw_(opts)); }
+function obtenerClima() { return pccSafe_(obtenerClimaRaw_()); }
+function obtenerEscuela() { return pccSafe_(obtenerEscuelaRaw_()); }
+function obtenerEventos(desde, hasta) { return pccSafe_(obtenerEventosRaw_(desde, hasta)); }
+function pccSafe_(obj) {
+  var out = JSON.parse(JSON.stringify(obj === undefined ? null : obj));
+  if (out && typeof out === 'object' && !Array.isArray(out)) out.serverVersion = PCC_VERSION;
+  return out;
 }
 
 function doGet(e) {
   var denied = accessDenied_(e);
   if (denied) {
-    return HtmlService.createHtmlOutput(denied).setTitle('Centro familiar');
+    return HtmlService.createHtmlOutput(denied).setTitle('Parent Control Center');
   }
-  return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('Centro familiar')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  var raw = HtmlService.createHtmlOutputFromFile('index').getContent();
+  var setupJson = JSON.stringify(setupState_(e)).replace(/</g, '\\u003c');
+  if (raw.indexOf('__PCC_SETUP_JSON__') === -1) {
+    throw new Error('index.html no tiene el marcador de configuración.');
+  }
+  raw = raw.replace('__PCC_SETUP_JSON__', function () { return setupJson; }); /* función: así un '$' en los datos no se interpreta */
+  return HtmlService.createHtmlOutput(raw)
+    .setTitle(pccProp_('PAGE_TITLE', 'Parent Control Center'))
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 function accessDenied_(e) {
@@ -30,1028 +138,1104 @@ function accessDenied_(e) {
   if (pageKey && given !== pageKey) return deniedHtml_();
   var allow = props.getProperty('FAMILY_EMAILS') || '';
   if (!allow) return '';
-  var email = '';
-  try {
-    email = Session.getActiveUser().getEmail() || '';
-  } catch (err) {
-    email = '';
-  }
+  var email = currentUserEmail_();
   if (!email) return deniedHtml_();
-  var list = allow.split(',').map(function (item) { return normalizeKeyPart(item); });
-  if (list.indexOf(normalizeKeyPart(email)) === -1) return deniedHtml_();
+  var list = allow.split(',').map(function (item) { return String(item).replace(/^\s+|\s+$/g, '').toLowerCase(); });
+  if (list.indexOf(email) === -1) return deniedHtml_();
   return '';
 }
 
 function deniedHtml_() {
   return '<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<title>Centro familiar</title><body style="font-family:sans-serif;background:#f4efe6;color:#1c1917;padding:2rem">' +
-    '<h1>Centro familiar</h1><p>Esta página es solo para las cuentas de la familia.</p>' +
-    '<p>Family hub. This page is only for the family accounts.</p></body></html>';
+    '<title>Parent Control Center</title><body style="font-family:sans-serif;background:#f6f1ea;color:#1c1917;padding:2rem">' +
+    '<h1>Parent Control Center</h1><p>Esta página es solo para las cuentas de la familia.</p></body></html>';
 }
 
-function obtenerCentro() {
+function currentUserEmail_() {
+  var email = '';
+  try { email = Session.getActiveUser().getEmail() || ''; } catch (err) { email = ''; }
+  return String(email).toLowerCase();
+}
+
+function isSetupUser_() {
+  var email = currentUserEmail_();
+  if (!email) return false;
+  var owner = pccProp_('SCRIPT_OWNER_EMAIL', '').toLowerCase();
+  if (owner) return email === owner;
+  var effective = '';
+  try { effective = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (err) { effective = ''; }
+  return !!(effective && email === effective);
+}
+
+function setupState_(e) {
+  var today = Utilities.formatDate(new Date(), pccTz_(), 'yyyy-MM-dd');
+  var hasCreds = false;
+  var savedEmail = '';
   try {
-    var ss = hubSheet_();
-    var tz = ss.getSpreadsheetTimeZone() || 'Etc/UTC';
-    var today = todayParts_(tz);
-    var settings = settingsMap_(ss);
-    var lang = normalizeKeyPart(settings.idioma) === 'en' ? 'en' : 'es';
-    var kids = readKids_(ss, lang);
-    var hoy = readTable_(ss, SHEET_DEFS.hoy);
-    if (hoy.missing) return fail_('FALTA_PESTANA');
-    var actions = hoy.rows.map(mapHoy_);
-    var choreRows = readChores_(ss);
-    var lists = buildHubLists({
-      today: today,
-      actions: actions,
-      chores: choreRows,
-      weekStart: settings.semana_empieza || 'domingo'
-    });
-    var ledger = readLedger_(ss);
-    var props = PropertiesService.getScriptProperties();
-    var guarded = !!(props.getProperty('PAGE_KEY') || props.getProperty('FAMILY_EMAILS'));
-    return {
-      ok: true,
-      demo: false,
-      warn: guarded ? '' : 'sin_clave',
-      today: today,
-      todayLabel: heading_(today, lang),
-      config: {
-        familyName: settings.nombre_familia || '{{FAMILY_NAME}}',
-        language: lang,
-        liveLocation: yesNo(settings.ubicacion_en_vivo, false),
-        weekStart: settings.semana_empieza || 'domingo',
-        pointsEnabled: yesNo(settings.puntos, false),
-        familyColor: safeColor(settings.color_familia, '#0D9488')
-      },
-      kids: kids,
-      overdueActions: lists.overdueActions,
-      actions: lists.actions,
-      missing: lists.missing,
-      calendar: readEvents_(ss),
-      whatsNew: readWhatsNew_(ss),
-      overdueChores: lists.overdueChores,
-      chores: lists.chores,
-      rewards: readRewards_(ss),
-      ledger: ledger,
-      balances: balancesFor_(ledger, kids),
-      safety: readSafety_(ss),
-      nativeDateWarning: hasNativeDate_(actions.concat(choreRows).concat(readEvents_(ss)))
-    };
+    hasCreds = skylightConfigured_();
+    savedEmail = PropertiesService.getScriptProperties().getProperty('SKYLIGHT_EMAIL') || '';
   } catch (err) {
-    if (String(err && err.message) === 'NO_SHEET') return fail_('NO_SHEET');
-    console.error(err && err.message ? err.message : 'ERROR');
-    return fail_('ERROR');
+    hasCreds = false;
   }
-}
-
-function agregarAccion(payload) {
-  payload = payload || {};
-  var who = cleanText(payload.who, 80);
-  var what = cleanText(payload.what, 280);
-  if (!who || !what) return fail_('FALTA_DATO');
-  return upsertHoy_({
-    due: cleanText(payload.due, 40) || 'Pronto',
-    who: who,
-    what: what,
-    notes: cleanText(payload.notes || '', 500),
-    section: 'Para ustedes'
-  });
-}
-
-function editarAccion(payload) {
-  return withLock_(function () {
-    payload = payload || {};
-    var ss = hubSheet_();
-    var sheet = ss.getSheetByName(SHEET_DEFS.hoy.name);
-    if (!sheet) return fail_('FALTA_PESTANA');
-    var rows = readTable_(ss, SHEET_DEFS.hoy).rows.map(mapHoy_);
-    var found = findKey_(rows, payload.key);
-    if (!found) return fail_('NO_ENCUENTRO');
-    if (isMissingSection(found.section)) return fail_('SOLO_PARA_USTEDES');
-    var due = cleanText(payload.due || found.due, 40) || 'Pronto';
-    var who = cleanText(payload.who || found.who, 80);
-    var what = cleanText(payload.what || found.what, 280);
-    var notes = cleanText(payload.notes != null ? payload.notes : found.notes, 500);
-    if (!who || !what) return fail_('FALTA_DATO');
-    var nextKey = taskKey(due, who, what);
-    if (blockedKeys_(ss).indexOf(nextKey) !== -1) return fail_('BLOQUEADO');
-    for (var i = 0; i < rows.length; i++) {
-      if (rows[i].key === nextKey && rows[i].row !== found.row) return fail_('YA_EXISTE');
-    }
-    writeMapped_(sheet, SHEET_DEFS.hoy, found.row, {
-      'Entrega': due,
-      'Quién': who,
-      'Qué hay que hacer': what,
-      'Notas': notes,
-      'Sección': 'Para ustedes'
-    });
-    return { ok: true };
-  });
-}
-
-function borrarAccion(payload) {
-  return withLock_(function () {
-    var ss = hubSheet_();
-    var sheet = ss.getSheetByName(SHEET_DEFS.hoy.name);
-    if (!sheet) return fail_('FALTA_PESTANA');
-    var rows = readTable_(ss, SHEET_DEFS.hoy).rows.map(mapHoy_);
-    var found = findKey_(rows, payload && payload.key);
-    if (!found) return fail_('NO_ENCUENTRO');
-    if (isMissingSection(found.section)) return fail_('SOLO_PARA_USTEDES');
-    sheet.deleteRow(found.row);
-    return { ok: true };
-  });
-}
-
-function olvidarItem(payload) {
-  return withLock_(function () {
-    payload = payload || {};
-    var key = String(payload.key || '');
-    if (!key) return fail_('FALTA_DATO');
-    var ss = hubSheet_();
-    var block = ss.getSheetByName(SHEET_DEFS.bloqueo.name);
-    if (!block) return fail_('FALTA_PESTANA');
-    if (blockedKeys_(ss).indexOf(key) === -1) {
-      appendRow_(block, SHEET_DEFS.bloqueo, {
-        'Clave': key,
-        'Motivo': cleanText(payload.reason || 'La familia pidió no restaurarlo.', 200)
-      });
-    }
-    var kind = payload.tab === 'quehacer' ? 'quehacer' : (payload.tab === 'calendario' ? 'calendario' : 'hoy');
-    deleteMatching_(ss, kind, key);
-    return { ok: true };
-  });
-}
-
-function marcarHecho(payload) {
-  return withLock_(function () {
-    payload = payload || {};
-    var chore = payload.tab === 'quehacer';
-    var def = chore ? SHEET_DEFS.quehaceres : SHEET_DEFS.hoy;
-    var ss = hubSheet_();
-    var sheet = ss.getSheetByName(def.name);
-    if (!sheet) return fail_('FALTA_PESTANA');
-    var rows = chore ? readChores_(ss) : readTable_(ss, def).rows.map(mapHoy_);
-    var found = findKey_(rows, payload.key);
-    if (!found) return fail_('NO_ENCUENTRO');
-    var cell = sheet.getRange(found.row, 1);
-    cell.setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
-    cell.setValue(!!payload.done);
-    return { ok: true };
-  });
-}
-
-function agregarQuehacer(payload) {
-  return withLock_(function () {
-    return guardarQuehacer_(payload || {});
-  });
-}
-
-function anotarPuntos(payload) {
-  return withLock_(function () {
-    payload = payload || {};
-    var ss = hubSheet_();
-    var found = findKey_(readChores_(ss), payload.key);
-    if (!found) return fail_('NO_ENCUENTRO');
-    if (!found.done) return fail_('PRIMERO_HECHO');
-    var points = Number(found.points) || 0;
-    if (points <= 0) return fail_('SIN_PUNTOS');
-    var ledger = readLedger_(ss);
-    for (var i = 0; i < ledger.length; i++) {
-      if (normalizeKeyPart(ledger[i].who) === normalizeKeyPart(found.who) &&
-          normalizeKeyPart(ledger[i].reason) === normalizeKeyPart(found.what) &&
-          (normalizeKeyPart(ledger[i].type) === 'ganado' || normalizeKeyPart(ledger[i].type) === 'earned')) {
-        return { ok: true, action: 'ya_anotado' };
-      }
-    }
-    var sheet = ss.getSheetByName(SHEET_DEFS.movimientos.name);
-    if (!sheet) return fail_('FALTA_PESTANA');
-    var today = todayParts_(ss.getSpreadsheetTimeZone() || 'Etc/UTC');
-    appendRow_(sheet, SHEET_DEFS.movimientos, {
-      'Fecha': toRawDate(today.y, today.m, today.d, 'es', today, false),
-      'Quién': found.who,
-      'Puntos': String(points),
-      'Motivo': found.what,
-      'Tipo': 'ganado',
-      'Estado': 'confirmado'
-    });
-    return { ok: true, action: 'insert' };
-  });
-}
-
-function pedirCanje(payload) {
-  return withLock_(function () {
-    payload = payload || {};
-    var who = cleanText(payload.who, 80);
-    if (!who) return fail_('FALTA_DATO');
-    var ss = hubSheet_();
-    var reward = null;
-    readRewards_(ss).forEach(function (item) {
-      if (normalizeKeyPart(item.name) === normalizeKeyPart(payload.reward)) reward = item;
-    });
-    if (!reward) return fail_('NO_ENCUENTRO');
-    if (pointsBalance(readLedger_(ss), who) < reward.cost) return fail_('PUNTOS_INSUFICIENTES');
-    var sheet = ss.getSheetByName(SHEET_DEFS.movimientos.name);
-    if (!sheet) return fail_('FALTA_PESTANA');
-    var today = todayParts_(ss.getSpreadsheetTimeZone() || 'Etc/UTC');
-    appendRow_(sheet, SHEET_DEFS.movimientos, {
-      'Fecha': toRawDate(today.y, today.m, today.d, 'es', today, false),
-      'Quién': who,
-      'Puntos': String(reward.cost),
-      'Motivo': reward.name,
-      'Tipo': 'canjeado',
-      'Estado': 'pendiente'
-    });
-    return { ok: true, action: 'pendiente' };
-  });
-}
-
-function confirmarCanje(payload) {
-  return withLock_(function () {
-    payload = payload || {};
-    var ss = hubSheet_();
-    var sheet = ss.getSheetByName(SHEET_DEFS.movimientos.name);
-    if (!sheet) return fail_('FALTA_PESTANA');
-    var found = null;
-    readLedger_(ss).forEach(function (row) {
-      if (String(row.row) === String(payload.row)) found = row;
-    });
-    if (!found) return fail_('NO_ENCUENTRO');
-    var type = normalizeKeyPart(found.type);
-    if (type !== 'canjeado' && type !== 'redeemed') return fail_('NO_ES_CANJE');
-    writeMapped_(sheet, SHEET_DEFS.movimientos, found.row, { 'Estado': 'confirmado' });
-    return { ok: true };
-  });
-}
-
-function registrarCheckin(payload) {
-  return withLock_(function () {
-    payload = payload || {};
-    var who = cleanText(payload.who, 80);
-    var phrase = normalizeKeyPart(payload.phrase);
-    var phrases = {
-      'ya llegue': 'Ya llegué',
-      'ya me recogieron': 'Ya me recogieron',
-      'i arrived': 'I arrived',
-      'i was picked up': 'I was picked up'
-    };
-    if (!who || !phrases[phrase]) return fail_('FALTA_DATO');
-    var ss = hubSheet_();
-    var sheet = ss.getSheetByName(SHEET_DEFS.seguridad.name);
-    if (!sheet) return fail_('FALTA_PESTANA');
-    var now = nowParts_(ss.getSpreadsheetTimeZone() || 'Etc/UTC');
-    var when = toRawDate(now.y, now.m, now.d, 'es', null, true) + ' ' + two_(now.hh) + ':' + two_(now.mm);
-    appendRow_(sheet, SHEET_DEFS.seguridad, {
-      'Tipo': 'check-in',
-      'Detalle': phrases[phrase] + ' — ' + when,
-      'Quién': who,
-      'Visible para': 'Familia',
-      'Vigente hasta': toRawDate(now.y, now.m, now.d, 'es', now, false),
-      'Notas': 'Check-in voluntario. No es una ubicación.'
-    });
-    return { ok: true };
-  });
-}
-
-function registrarAccionDesdeBot(obj) {
-  obj = obj || {};
-  var who = cleanText(obj.who, 80);
-  var what = cleanText(obj.what, 280);
-  if (!who || !what) return fail_('FALTA_DATO');
-  return upsertHoy_({
-    due: cleanText(obj.due, 40) || 'Pronto',
-    who: who,
-    what: what,
-    notes: cleanText(obj.notes || '', 500),
-    section: 'Para ustedes'
-  });
-}
-
-function registrarTrabajoFaltanteDesdeBot(obj) {
-  obj = obj || {};
-  var who = cleanText(obj.who, 80);
-  var what = cleanText(obj.what, 280);
-  if (!who || !what) return fail_('FALTA_DATO');
-  return upsertHoy_({
-    due: cleanText(obj.due, 40) || 'Pronto',
-    who: who,
-    what: what,
-    notes: cleanText(obj.notes || '', 500),
-    section: 'Trabajo faltante'
-  });
-}
-
-function registrarEventoDesdeBot(obj) {
-  return withLock_(function () {
-    return guardarEvento_(obj || {});
-  });
-}
-
-function registrarQuehacerDesdeBot(obj) {
-  return agregarQuehacer(obj || {});
-}
-
-function actualizarFichaDesdeBot(obj) {
-  return withLock_(function () {
-    obj = obj || {};
-    var name = cleanText(obj.name, 80);
-    if (!name) return fail_('FALTA_DATO');
-    var ss = hubSheet_();
-    var sheet = ss.getSheetByName(SHEET_DEFS.ninos.name);
-    if (!sheet) return fail_('FALTA_PESTANA');
-    var found = null;
-    readTable_(ss, SHEET_DEFS.ninos).rows.forEach(function (row) {
-      if (normalizeKeyPart(row['Nombre']) === normalizeKeyPart(name)) found = row;
-    });
-    var values = {};
-    if (obj.grade != null) values['Grado'] = cleanText(obj.grade, 80);
-    if (obj.teacher != null) values['Docente'] = cleanText(obj.teacher, 80);
-    if (obj.track != null) values['Sigue calificaciones'] = cleanText(obj.track, 12);
-    if (obj.school != null) values['Escuela'] = cleanText(obj.school, 120);
-    if (obj.color != null) values['Color'] = safeColor(obj.color, '#3B82F6');
-    if (obj.report != null) values['Informe'] = cleanText(obj.report, 40);
-    if (obj.linkStatus != null) values['Estado del enlace'] = cleanText(obj.linkStatus, 40);
-    if (obj.grades != null) values['Resumen de notas'] = cleanText(obj.grades, 500);
-    if (!found) {
-      appendRow_(sheet, SHEET_DEFS.ninos, Object.assign({
-        'Nombre': name,
-        'Grado': '',
-        'Docente': '',
-        'Sigue calificaciones': 'no',
-        'Color': '#3B82F6',
-        'Escuela': '',
-        'Informe': '',
-        'Estado del enlace': '',
-        'Resumen de notas': '',
-        'Notas': ''
-      }, values));
-      return { ok: true, action: 'insert' };
-    }
-    writeMapped_(sheet, SHEET_DEFS.ninos, found.row, values);
-    return { ok: true, action: 'update' };
-  });
-}
-
-function reemplazarQueHayDeNuevo(filas) {
-  return withLock_(function () {
-    var ss = hubSheet_();
-    var sheet = ss.getSheetByName(SHEET_DEFS.nuevo.name);
-    if (!sheet) return fail_('FALTA_PESTANA');
-    var last = sheet.getLastRow();
-    if (last > 1) sheet.getRange(2, 1, last - 1, SHEET_DEFS.nuevo.headers.length).clearContent();
-    (filas || []).forEach(function (item) {
-      appendRow_(sheet, SHEET_DEFS.nuevo, {
-        'Fecha': cleanText(item.date || item.fecha || '', 40),
-        'Qué cambió': cleanText(item.change || item.cambio || '', 500)
-      });
-    });
-    return { ok: true, count: (filas || []).length };
-  });
-}
-
-function podarEventosFamiliaPasados() {
-  return withLock_(function () {
-    var ss = hubSheet_();
-    var sheet = ss.getSheetByName(SHEET_DEFS.calendario.name);
-    if (!sheet) return fail_('FALTA_PESTANA');
-    var today = todayParts_(ss.getSpreadsheetTimeZone() || 'Etc/UTC');
-    var events = readEvents_(ss);
-    var plan = pruneFamilyEvents(events, today);
-    var rows = plan.removeIndexes.map(function (index) { return events[index].row; });
-    rows.sort(function (a, b) { return b - a; });
-    rows.forEach(function (rowNumber) { sheet.deleteRow(rowNumber); });
-    return { ok: true, removed: rows.length };
-  });
-}
-
-function proyectarAbiertosEnCalendario() {
-  return withLock_(function () {
-    var ss = hubSheet_();
-    var today = todayParts_(ss.getSpreadsheetTimeZone() || 'Etc/UTC');
-    var settings = settingsMap_(ss);
-    var hoy = readTable_(ss, SHEET_DEFS.hoy).rows.map(mapHoy_);
-    var lists = buildHubLists({
-      today: today,
-      actions: hoy,
-      chores: readChores_(ss),
-      weekStart: settings.semana_empieza || 'domingo'
-    });
-    var wanted = [];
-    function addProj(row, origin) {
-      if (!row || row.done) return;
-      var due = cleanText(row.due, 40);
-      var who = cleanText(row.who, 80);
-      var title = cleanText(row.what, 180);
-      if (!due || !who || !title) return;
-      if (parseRawDate(due).kind !== 'date') return;
-      wanted.push({
-        due: due,
-        who: who,
-        title: title,
-        detail: origin === 'quehacer' ? 'Proyección de un quehacer.' : 'Proyección de una acción.',
-        time: '',
-        origin: origin
-      });
-    }
-    lists.overdueActions.concat(lists.actions).forEach(function (row) { addProj(row, 'accion'); });
-    lists.missing.forEach(function (row) { addProj(row, 'accion'); });
-    lists.overdueChores.concat(lists.chores).forEach(function (row) { addProj(row, 'quehacer'); });
-    var wantedKeys = {};
-    wanted.forEach(function (item) {
-      wantedKeys[eventKey(item.due, item.who, item.title, item.time)] = true;
-    });
-    var sheet = ss.getSheetByName(SHEET_DEFS.calendario.name);
-    if (!sheet) return fail_('FALTA_PESTANA');
-    var removeRows = [];
-    readEvents_(ss).forEach(function (event) {
-      var origin = normalizeKeyPart(event.origin);
-      if (origin !== 'accion' && origin !== 'quehacer') return;
-      if (!wantedKeys[event.key]) removeRows.push(event.row);
-    });
-    removeRows.sort(function (a, b) { return b - a; });
-    removeRows.forEach(function (rowNumber) { sheet.deleteRow(rowNumber); });
-    wanted.forEach(function (item) { guardarEvento_(item); });
-    return { ok: true, projected: wanted.length, removed: removeRows.length };
-  });
-}
-
-function revisarBloqueos() {
-  try {
-    var ss = hubSheet_();
-    var settings = settingsMap_(ss);
-    var now = nowParts_(ss.getSpreadsheetTimeZone() || 'Etc/UTC');
-    var result = classifyChainLock(settings.cadena_estado, settings.cadena_inicio, now, 90);
-    result.ok = true;
-    return result;
-  } catch (err) {
-    if (String(err && err.message) === 'NO_SHEET') return fail_('NO_SHEET');
-    return fail_('ERROR');
-  }
-}
-
-function marcarCadenaEnCurso() {
-  return setChain_('en_curso', true);
-}
-
-function marcarCadenaLibre() {
-  return setChain_('libre', false);
-}
-
-function inicializarCentro() {
-  var ss = hubSheet_();
-  var warnings = [];
-  Object.keys(SHEET_DEFS).forEach(function (id) {
-    var result = ensureSheet_(ss, SHEET_DEFS[id]);
-    if (result.warning) warnings.push(result.warning);
-  });
-  seedSettings_(ss);
-  dropDefaultEmpty_(ss);
-  try {
-    var text = warnings.length
-      ? 'Pestañas listas. Revisa encabezados: ' + warnings.join(', ')
-      : 'Pestañas listas.';
-    ss.toast(text, 'Centro familiar', 6);
-  } catch (err) {
-    // El editor a veces no tiene interfaz. La función igual deja la hoja lista.
-  }
-  return { ok: true, warnings: warnings };
-}
-
-function cargarEjemplos() {
-  var ss = hubSheet_();
-  var loaded = [];
-  var skipped = [];
-  sampleTables_().forEach(function (block) {
-    var def = SHEET_DEFS[block.id];
-    var sheet = ss.getSheetByName(def.name);
-    if (!sheet || sheet.getLastRow() > 1) {
-      skipped.push(def.name);
-      return;
-    }
-    block.rows.forEach(function (values) {
-      var mapped = {};
-      def.headers.forEach(function (header, index) { mapped[header] = values[index]; });
-      appendRow_(sheet, def, mapped);
-    });
-    loaded.push(def.name);
-  });
-  try {
-    ss.toast(
-      'Ejemplos en: ' + (loaded.join(', ') || 'ninguna') + '. Sin cambios: ' + (skipped.join(', ') || 'ninguna') + '.',
-      'Centro familiar',
-      8
-    );
-  } catch (err2) {}
-  return { ok: true, loaded: loaded, skipped: skipped };
-}
-
-function upsertHoy_(fields) {
-  return withLock_(function () {
-    var ss = hubSheet_();
-    var sheet = ss.getSheetByName(SHEET_DEFS.hoy.name);
-    if (!sheet) return fail_('FALTA_PESTANA');
-    var existing = readTable_(ss, SHEET_DEFS.hoy).rows.map(mapHoy_);
-    var plan = planUpsert(existing, {
-      key: taskKey(fields.due, fields.who, fields.what),
-      whoWhat: whoWhatKey(fields.who, fields.what)
-    }, { mode: 'task', blocked: blockedKeys_(ss) });
-    if (plan.action === 'skip-blocked') return { ok: true, action: 'skip-blocked' };
-    var values = {
-      'Entrega': fields.due,
-      'Quién': fields.who,
-      'Qué hay que hacer': fields.what,
-      'Notas': fields.notes || '',
-      'Sección': fields.section || 'Para ustedes'
-    };
-    if (plan.action === 'insert') {
-      appendRow_(sheet, SHEET_DEFS.hoy, values);
-      return { ok: true, action: 'insert' };
-    }
-    writeMapped_(sheet, SHEET_DEFS.hoy, existing[plan.index].row, values);
-    return { ok: true, action: plan.action };
-  });
-}
-
-function guardarQuehacer_(fields) {
-  var who = cleanText(fields.who, 80);
-  var what = cleanText(fields.what, 200);
-  var due = cleanText(fields.due, 40) || 'Pronto';
-  if (!who || !what) return fail_('FALTA_DATO');
-  var ss = hubSheet_();
-  var sheet = ss.getSheetByName(SHEET_DEFS.quehaceres.name);
-  if (!sheet) return fail_('FALTA_PESTANA');
-  var existing = readChores_(ss);
-  var plan = planUpsert(existing, {
-    key: taskKey(due, who, what),
-    whoWhat: whoWhatKey(who, what)
-  }, { mode: 'chore', blocked: blockedKeys_(ss) });
-  if (plan.action === 'skip-blocked') return { ok: true, action: 'skip-blocked' };
-  var values = {
-    'Entrega o día': due,
-    'Quién': who,
-    'Quehacer': what,
-    'Puntos': String(Math.max(0, Math.round(Number(fields.points) || 0))),
-    'Recurrencia': cleanText(fields.recurrence || 'ninguna', 20),
-    'Notas': cleanText(fields.notes || '', 400)
-  };
-  if (plan.action === 'insert') {
-    appendRow_(sheet, SHEET_DEFS.quehaceres, values);
-    return { ok: true, action: 'insert' };
-  }
-  writeMapped_(sheet, SHEET_DEFS.quehaceres, existing[plan.index].row, values);
-  return { ok: true, action: plan.action };
-}
-
-function guardarEvento_(obj) {
-  var due = cleanText(obj.due, 40);
-  var who = cleanText(obj.who, 80);
-  var title = cleanText(obj.title, 180);
-  var time = cleanText(obj.time || '', 20);
-  var detail = cleanText(obj.detail || '', 500);
-  var origin = cleanText(obj.origin || 'evento', 20);
-  if (!due || !who || !title) return fail_('FALTA_DATO');
-  var ss = hubSheet_();
-  var sheet = ss.getSheetByName(SHEET_DEFS.calendario.name);
-  if (!sheet) return fail_('FALTA_PESTANA');
-  var existing = readEvents_(ss);
-  var plan = planUpsert(existing, { key: eventKey(due, who, title, time) }, {
-    mode: 'event',
-    blocked: blockedKeys_(ss)
-  });
-  if (plan.action === 'skip-blocked') return { ok: true, action: 'skip-blocked' };
-  var values = {
-    'Fecha': due,
-    'Quién': who,
-    'Título': title,
-    'Detalle': detail,
-    'Hora': time,
-    'Origen': origin
-  };
-  if (plan.action === 'insert') {
-    appendRow_(sheet, SHEET_DEFS.calendario, values);
-    return { ok: true, action: 'insert' };
-  }
-  writeMapped_(sheet, SHEET_DEFS.calendario, existing[plan.index].row, values);
-  return { ok: true, action: plan.action };
-}
-
-function setChain_(estado, stamp) {
-  return withLock_(function () {
-    var ss = hubSheet_();
-    var start = '';
-    if (stamp) {
-      var now = nowParts_(ss.getSpreadsheetTimeZone() || 'Etc/UTC');
-      start = toRawDate(now.y, now.m, now.d, 'es', null, true) + ' ' + two_(now.hh) + ':' + two_(now.mm);
-    }
-    writeSetting_(ss, 'cadena_estado', estado);
-    writeSetting_(ss, 'cadena_inicio', start);
-    return { ok: true, estado: estado, inicio: start };
-  });
-}
-
-function hubSheet_() {
-  var active = SpreadsheetApp.getActiveSpreadsheet();
-  if (active) return active;
-  var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
-  if (id) return SpreadsheetApp.openById(id);
-  throw new Error('NO_SHEET');
-}
-
-function withLock_(fn) {
-  var lock = LockService.getDocumentLock();
-  if (!lock.tryLock(15000)) return fail_('OCUPADO');
-  try {
-    return fn();
-  } catch (err) {
-    console.error(err && err.message ? err.message : 'ERROR');
-    return fail_('ERROR');
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function readTable_(ss, def) {
-  var sheet = ss.getSheetByName(def.name);
-  if (!sheet) return { missing: true, rows: [] };
-  var last = sheet.getLastRow();
-  if (last < 2) return { missing: false, rows: [] };
-  var values = sheet.getRange(2, 1, last - 1, def.headers.length).getValues();
-  var rows = [];
-  for (var r = 0; r < values.length; r++) {
-    var obj = { row: r + 2, nativeDate: false };
-    var empty = true;
-    for (var c = 0; c < def.headers.length; c++) {
-      var value = values[r][c];
-      if (isNativeDateValue(value)) {
-        obj[def.headers[c]] = '';
-        obj.nativeDate = true;
-        empty = false;
-      } else if (value !== '' && value != null && value !== false) {
-        obj[def.headers[c]] = value;
-        empty = false;
-      } else {
-        obj[def.headers[c]] = value === false ? false : '';
-      }
-    }
-    if (!empty) rows.push(obj);
-  }
-  return { missing: false, rows: rows };
-}
-
-function mapHoy_(obj) {
-  var due = String(obj['Entrega'] == null ? '' : obj['Entrega']);
-  var who = String(obj['Quién'] == null ? '' : obj['Quién']);
-  var what = String(obj['Qué hay que hacer'] == null ? '' : obj['Qué hay que hacer']);
+  var wantSetup = !!(e && e.parameter && String(e.parameter.setup || '') === '1');
+  var canSetup = isSetupUser_();
   return {
-    row: obj.row,
-    done: isChecked(obj['Hecho']),
-    due: due,
-    who: who,
-    what: what,
-    notes: String(obj['Notas'] == null ? '' : obj['Notas']),
-    section: String(obj['Sección'] || 'Para ustedes'),
-    nativeDate: !!obj.nativeDate,
-    key: taskKey(due, who, what),
-    whoWhat: whoWhatKey(who, what)
+    today: today,
+    todayLabel: formatLongDate_(today),
+    hasCreds: hasCreds,
+    canSetup: canSetup,
+    showForm: canSetup && (!hasCreds || wantSetup),
+    emailPrefill: savedEmail,
+    weatherPlace: pccProp_('WEATHER_PLACE', ''),
+    boot: bootData_(today)
   };
 }
 
-function readKids_(ss, lang) {
-  var table = readTable_(ss, SHEET_DEFS.ninos);
-  if (table.missing) return [];
-  return table.rows.map(function (row) {
-    var name = String(row['Nombre'] || '').trim();
-    if (!name) return null;
-    var trackRaw = row['Sigue calificaciones'];
-    return {
-      name: name,
-      grade: orMissing(row['Grado'], lang),
-      teacher: orMissing(row['Docente'], lang),
-      track: String(trackRaw || ''),
-      tracks: tracksGrades(trackRaw),
-      color: safeColor(row['Color'], '#3B82F6'),
-      school: orMissing(row['Escuela'], lang),
-      report: String(row['Informe'] || ''),
-      linkStatus: String(row['Estado del enlace'] || ''),
-      grades: gradeLine({ track: trackRaw, grades: row['Resumen de notas'] }, lang),
-      notes: String(row['Notas'] || ''),
-      nativeDate: !!row.nativeDate
-    };
-  }).filter(function (kid) { return !!kid; });
+function emptyCentro_(today) {
+  today = today || Utilities.formatDate(new Date(), pccTz_(), 'yyyy-MM-dd');
+  return {
+    ok: true,
+    title: 'Parent Control Center',
+    today: today,
+    todayLabel: formatLongDate_(today),
+    events: [],
+    chores: [],
+    todos: [],
+    missingLists: [],
+    school: { kids: [], missing: [], updatedNote: '' },
+    errors: [],
+    missingCreds: false,
+    schoolError: '',
+    skylightError: ''
+  };
 }
 
-function readChores_(ss) {
-  var table = readTable_(ss, SHEET_DEFS.quehaceres);
-  if (table.missing) return [];
-  return table.rows.map(function (row) {
-    var due = String(row['Entrega o día'] || '');
-    var who = String(row['Quién'] || '');
-    var what = String(row['Quehacer'] || '');
+/**
+ * Compatibilidad: un solo objeto para toda la página.
+ * Siempre devuelve un objeto (no lanza). Carga la escuela aunque falte Skylight.
+ */
+function obtenerCentro() {
+  var out = emptyCentro_();
+  try {
+    var escuela = obtenerEscuela();
+    if (escuela) {
+      out.today = escuela.today || out.today;
+      out.todayLabel = escuela.todayLabel || out.todayLabel;
+      out.school = escuela.school || out.school;
+      if (escuela.error) {
+        out.schoolError = escuela.error;
+        out.errors.push(escuela.error);
+      }
+    }
+  } catch (errSchool) {
+    out.schoolError = 'No se pudo leer el caché escolar de la hoja.';
+    out.errors.push(out.schoolError);
+  }
+  try {
+    var sky = obtenerSkylight();
+    if (sky) {
+      out.events = sky.events || [];
+      out.chores = sky.chores || [];
+      out.todos = sky.todos || [];
+      out.missingLists = sky.missingLists || [];
+      out.missingCreds = !!sky.missingCreds;
+      if (sky.error) {
+        out.skylightError = sky.error;
+        out.errors.push(sky.error);
+      }
+    }
+  } catch (errSky) {
+    out.skylightError = skylightConfigured_() ? 'No se pudieron cargar los datos de Skylight.' : 'Falta conectar Skylight';
+    out.missingCreds = !skylightConfigured_();
+    out.errors.push(out.skylightError);
+  }
+  return out;
+}
+
+function obtenerEscuelaRaw_(opts) {
+  var today = Utilities.formatDate(new Date(), pccTz_(), 'yyyy-MM-dd');
+  if (!(opts && opts.fresh)) {
+    var hit = pccCacheGet_(ESC_CACHE_KEY);
+    if (hit && hit.today === today) { hit.fromCache = true; return hit; }
+  }
+  var out = {
+    ok: true,
+    today: today,
+    todayLabel: formatLongDate_(today),
+    school: { kids: [], missing: [], updatedNote: '' },
+    error: ''
+  };
+  try {
+    out.school = loadSchoolCache_();
+    pccCachePut_(ESC_CACHE_KEY, out, 300);
+  } catch (err) {
+    out.ok = false;
+    out.error = schoolErrorMessage_(err);
+  }
+  return out;
+}
+
+/** Lo que ya está en caché (sin llamar a Skylight, la hoja ni el clima), para pintar la página al instante.
+ *  Skylight viene marcado como viejo y la página lo actualiza enseguida. */
+function bootData_(today) {
+  var boot = {};
+  try {
+    var sky = pccCacheGet_(SKY_LAST_KEY);
+    if (sky && sky.today === today) boot.sky = pccSafe_(sky);
+  } catch (e1) {}
+  try {
+    var esc = pccCacheGet_(ESC_CACHE_KEY);
+    if (esc && esc.today === today) boot.escuela = pccSafe_(esc);
+  } catch (e2) {}
+  try {
+    var w = CacheService.getScriptCache().get('PCC_CLIMA_V3');
+    if (w) boot.clima = pccSafe_(JSON.parse(w));
+  } catch (e3) {}
+  return boot;
+}
+
+/** Opcional: en el editor, Activadores (reloj) → Añadir activador → calentarCaches, por tiempo, cada 10 minutos.
+ *  Mantiene los cachés llenos para que la primera carga abra al instante. No necesita permisos nuevos. */
+function calentarCaches() {
+  try { obtenerClimaRaw_(); } catch (e1) {}
+  try { obtenerEscuelaRaw_({ fresh: true }); } catch (e2) {}
+  try { if (skylightConfigured_()) obtenerSkylightRaw_({ fresh: true }); } catch (e3) {}
+}
+
+function obtenerSkylightRaw_(opts) {
+  var t0 = Date.now();
+  var today = Utilities.formatDate(new Date(), pccTz_(), 'yyyy-MM-dd');
+  var range = defaultEventRange_(today);
+  var out = {
+    ok: true, today: today, todayLabel: formatLongDate_(today),
+    events: [], eventsFrom: range.from, eventsTo: range.to,
+    chores: [], people: [], todos: [], missingLists: [],
+    missingCreds: false, error: '', errors: [], timing: {}
+  };
+  if (!skylightConfigured_()) {
+    out.ok = false; out.missingCreds = true; out.error = 'Falta conectar Skylight';
+    return out;
+  }
+  if (!(opts && opts.fresh)) {
+    var hit = pccCacheGet_(SKY_CACHE_KEY);
+    if (hit && hit.today === today) { hit.fromCache = true; return hit; }
+  }
+  var frame = '/frames/' + skylightFrameId_();
+  var docs;
+  try {
+    docs = skylightBatch_([
+      { path: frame + '/calendar_events', query: { date_min: range.from, date_max: addDaysYmd_(range.to, 1), timezone: pccTz_(), include: 'categories' } },
+      { path: frame + '/chores', query: { after: today, before: today, include_up_for_grabs: 'true', include_late: 'true' } },
+      { path: frame + '/categories' },
+      { path: frame + '/lists' }
+    ]);
+  } catch (errTok) {
+    out.ok = false;
+    out.error = skylightSafeLoginMessage_(errTok) || 'No se pudo conectar con Skylight.';
+    out.errors.push(out.error);
+    out.timing.total = Date.now() - t0;
+    return out;
+  }
+  out.timing.batch1 = Date.now() - t0;
+  var catMap = {};
+  if (docs[2] instanceof Error) out.errors.push('No se pudieron cargar las personas de Skylight.');
+  else {
+    skylightRecords_(docs[2]).forEach(function (c) { map_(catMap, c); });
+    out.people = peopleFromCategories_(catMap);
+  }
+  if (docs[0] instanceof Error) out.errors.push('No se pudieron cargar los eventos de Skylight.');
+  else {
+    try { out.events = mapEvents_(skylightRecords_(docs[0])); } catch (e0) { out.errors.push('No se pudieron leer los eventos de Skylight.'); }
+  }
+  if (docs[1] instanceof Error) out.errors.push('No se pudieron cargar los quehaceres de Skylight.');
+  else {
+    try { out.chores = mapChores_(flattenChoresDoc_(docs[1]), today, catMap); } catch (e1) { out.errors.push('No se pudieron leer los quehaceres de Skylight.'); }
+  }
+  if (docs[3] instanceof Error) out.errors.push('No se pudieron cargar las listas de Skylight.');
+  else {
+    try {
+      var wanted = skylightRecords_(docs[3]).filter(function (l) {
+        var label = String(l.label || '');
+        return label.indexOf(pccMissingPrefix_()) === 0 || (String(l.kind || '') === 'to_do' && label === pccTodoLabel_());
+      });
+      var itemDocs = wanted.length ? skylightBatch_(wanted.map(function (l) { return { path: frame + '/lists/' + l.id + '/list_items' }; })) : [];
+      wanted.forEach(function (list, i) {
+        if (itemDocs[i] instanceof Error) { out.errors.push('No se pudo leer la lista ' + list.label + '.'); return; }
+        var rich = enrichListFromDoc_(list, itemDocs[i]);
+        if (String(list.label || '').indexOf(pccMissingPrefix_()) === 0) out.missingLists.push(rich);
+        else out.todos = rich.items;
+      });
+      out.missingLists.sort(function (x, y) { return x.label.localeCompare(y.label, 'es'); });
+    } catch (e3) {
+      out.errors.push('No se pudieron cargar las listas de Skylight.');
+    }
+  }
+  out.timing.total = Date.now() - t0;
+  if (out.errors.length) { out.ok = false; out.error = out.errors.join(' '); }
+  else { pccCachePut_(SKY_CACHE_KEY, out, 90); pccCachePut_(SKY_LAST_KEY, out, 1800); }
+  return out;
+}
+
+function guardarCredencialesSkylight(payload) {
+  if (!isSetupUser_()) {
+    return { ok: false, error: 'Solo el dueño de la página puede conectar Skylight.' };
+  }
+  var email = '';
+  var password = '';
+  if (payload && typeof payload === 'object') {
+    email = String(payload.email || '').replace(/^\s+|\s+$/g, '');
+    password = String(payload.password || '');
+  }
+  if (!email || email.indexOf('@') === -1) {
+    return { ok: false, error: 'Escribe un correo válido.' };
+  }
+  if (!password) {
+    return { ok: false, error: 'Escribe la contraseña de Skylight.' };
+  }
+  try {
+    var props = PropertiesService.getScriptProperties();
+    props.setProperty('SKYLIGHT_EMAIL', email);
+    props.setProperty('SKYLIGHT_PASSWORD', password);
+    try { props.deleteProperty('SKYLIGHT_REFRESH_TOKEN'); } catch (errDel) {}
+    try { CacheService.getScriptCache().remove(TOKEN_CACHE_KEY); } catch (errCache) {}
+    skylightAccessToken_();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: skylightSafeLoginMessage_(err) };
+  }
+}
+
+function schoolErrorMessage_(err) {
+  var msg = '';
+  try { msg = String((err && err.message) || err || ''); } catch (e) { msg = ''; }
+  if (/permission|permiso|access|authorization|autoriz/i.test(msg)) {
+    return 'No se pudo abrir la hoja escolar. Revisa que esta cuenta de Google tenga acceso al documento.';
+  }
+  return 'No se pudo leer el caché escolar de la hoja.';
+}
+
+function crearPendiente(payload) {
+  if (!skylightConfigured_()) return { ok: false, error: 'Falta conectar Skylight' };
+  var texto = '';
+  var fecha = '';
+  if (payload && typeof payload === 'object') {
+    texto = String(payload.texto || payload.label || '').replace(/^\s+|\s+$/g, '');
+    fecha = String(payload.fecha || '').replace(/^\s+|\s+$/g, '');
+  } else {
+    texto = String(payload || '').replace(/^\s+|\s+$/g, '');
+  }
+  if (!texto) return { ok: false, error: 'Escribe un pendiente.' };
+  if (texto.length > 240) return { ok: false, error: 'El texto es demasiado largo.' };
+  if (fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+    texto = dueLabelPrefix_(fecha) + stripDuePrefix_(texto);
+  }
+  try {
+    var listId = findTodoListId_();
+    var doc = skylightRequest_('POST', '/frames/' + skylightFrameId_() + '/lists/' + listId + '/list_items', {
+      body: { label: texto }
+    });
+    var rec = skylightRecords_(doc)[0] || {};
+    pccCacheClear_(SKY_CACHE_KEY); pccCacheClear_(SKY_LAST_KEY);
+    return { ok: true, item: { id: rec.id, label: rec.label || texto, status: rec.status || 'pending', listId: listId } };
+  } catch (err) {
+    return { ok: false, error: 'No se pudo guardar en Skylight.' };
+  }
+}
+
+function marcarPendienteHecho(payload) {
+  if (!skylightConfigured_()) return { ok: false, error: 'Falta conectar Skylight' };
+  var listId = payload && payload.listId ? String(payload.listId) : '';
+  var itemId = payload && payload.itemId ? String(payload.itemId) : String(payload || '');
+  if (!itemId) return { ok: false, error: 'Falta el pendiente.' };
+  try {
+    if (!listId) listId = findListIdForItem_(itemId);
+    if (!listId) return { ok: false, error: 'No se encontró la lista de ese pendiente.' };
+    skylightRequest_('PATCH', '/frames/' + skylightFrameId_() + '/lists/' + listId + '/list_items/' + itemId, {
+      body: { status: 'completed' }
+    });
+    pccCacheClear_(SKY_CACHE_KEY); pccCacheClear_(SKY_LAST_KEY);
+    return { ok: true, itemId: itemId, listId: listId };
+  } catch (err) {
+    return { ok: false, error: 'No se pudo marcar el pendiente en Skylight.' };
+  }
+}
+
+function loadUpcomingEvents_(fromYmd, toYmdInclusive) {
+  var exclusive = addDaysYmd_(toYmdInclusive, 1);
+  var doc = skylightRequest_('GET', '/frames/' + skylightFrameId_() + '/calendar_events', {
+    query: {
+      date_min: fromYmd,
+      date_max: exclusive,
+      timezone: pccTz_(),
+      include: 'categories'
+    }
+  });
+  return mapEvents_(skylightRecords_(doc));
+}
+
+function mapEvents_(records) {
+  return records.map(function (ev) {
+    var cats = ev.categories || [];
     return {
-      row: row.row,
-      done: isChecked(row['Hecho']),
-      due: due,
-      who: who,
-      what: what,
-      points: Number(row['Puntos']) || 0,
-      recurrence: String(row['Recurrencia'] || ''),
-      notes: String(row['Notas'] || ''),
-      key: taskKey(due, who, what),
-      whoWhat: whoWhatKey(who, what),
-      nativeDate: !!row.nativeDate
+      id: ev.id,
+      title: ev.summary || '',
+      startsAt: ev.starts_at || '',
+      endsAt: ev.ends_at || '',
+      allDay: !!ev.all_day,
+      whenLabel: formatEventWhen_(ev),
+      startLocal: localStamp_(ev.starts_at, !!ev.all_day),
+      endLocal: localStamp_(ev.ends_at, !!ev.all_day),
+      description: String(ev.description || '').substring(0, 400),
+      location: String(ev.location || '').substring(0, 160),
+      people: cats.map(function (c) {
+        return { id: c.id, label: trimLabel_(c.label || ''), color: c.color || '#888' };
+      }),
+      source: ev.source || '',
+      calendar: ev.calendar_id ? 'iCloud' : (ev.source === 'caldav' ? 'iCloud' : 'Skylight')
     };
+  }).sort(function (a, b) {
+    return String(a.startsAt).localeCompare(String(b.startsAt));
   });
 }
 
-function readEvents_(ss) {
-  var table = readTable_(ss, SHEET_DEFS.calendario);
-  if (table.missing) return [];
-  return table.rows.map(function (row) {
-    var detail = String(row['Detalle'] || '');
-    var due = String(row['Fecha'] || '');
-    var who = String(row['Quién'] || '');
-    var title = String(row['Título'] || '');
-    var time = String(row['Hora'] || '');
+function loadTodayOverdueChores_(today) {
+  var doc = skylightRequest_('GET', '/frames/' + skylightFrameId_() + '/chores', {
+    query: {
+      after: today,
+      before: today,
+      include_up_for_grabs: 'true',
+      include_late: 'true'
+    }
+  });
+  var cats = loadCategoryMap_();
+  var rows = skylightRecords_(doc).filter(function (ch) {
+    var st = String(ch.status || '').toLowerCase();
+    if (st === 'complete' || st === 'completed' || st === 'done') return false;
+    return true;
+  }).map(function (ch) {
+    var catId = ch.category_id || ((ch.category_ids && ch.category_ids[0]) || '');
+    var cat = cats[String(catId)] || {};
+    var start = String(ch.start || '');
+    var overdue = start && start < today;
     return {
-      row: row.row,
-      due: due,
-      who: who,
-      title: title,
-      detail: detail,
-      time: time,
-      origin: String(row['Origen'] || 'evento'),
-      unconfirmed: isUnconfirmed(detail),
-      inferred: isInferred(detail),
-      nativeDate: !!row.nativeDate,
-      key: eventKey(due, who, title, time)
+      id: ch.id,
+      title: ch.summary || '',
+      start: start,
+      startTime: ch.start_time || '',
+      whenLabel: formatChoreWhen_(ch, overdue, today),
+      overdue: overdue,
+      personId: String(catId || ''),
+      person: trimLabel_(cat.label || (ch.up_for_grabs ? 'Quien pueda' : 'Sin asignar')),
+      color: cat.color || '#888'
     };
   });
+  rows.sort(function (a, b) {
+    if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
+    if (a.person !== b.person) return a.person.localeCompare(b.person, 'es');
+    return String(a.startTime || '').localeCompare(String(b.startTime || ''));
+  });
+  return rows;
 }
 
-function readWhatsNew_(ss) {
-  var table = readTable_(ss, SHEET_DEFS.nuevo);
-  if (table.missing) return [];
-  return table.rows.map(function (row) {
+function loadFamilyLists_() {
+  var listsDoc = skylightRequest_('GET', '/frames/' + skylightFrameId_() + '/lists');
+  var lists = skylightRecords_(listsDoc);
+  var todos = [];
+  var missingLists = [];
+  lists.forEach(function (list) {
+    var label = String(list.label || '');
+    var kind = String(list.kind || '');
+    if (label.indexOf(pccMissingPrefix_()) === 0) {
+      missingLists.push(enrichList_(list));
+    } else if (kind === 'to_do' && label === pccTodoLabel_()) {
+      todos = enrichList_(list).items;
+    }
+  });
+  missingLists.sort(function (a, b) { return a.label.localeCompare(b.label, 'es'); });
+  return { todos: todos, missingLists: missingLists };
+}
+
+function enrichList_(list) {
+  var itemsDoc = skylightRequest_('GET', '/frames/' + skylightFrameId_() + '/lists/' + list.id + '/list_items');
+  var items = skylightRecords_(itemsDoc).map(function (item) {
     return {
-      date: String(row['Fecha'] || ''),
-      change: String(row['Qué cambió'] || '')
+      id: item.id,
+      listId: list.id,
+      label: item.label || '',
+      text: stripDuePrefix_(item.label || ''),
+      dueYmd: parseItemDue_(item.label || ''),
+      status: item.status || 'pending',
+      done: String(item.status || '') === 'completed'
     };
   });
+  var open = items.filter(function (i) { return !i.done; });
+  var done = items.filter(function (i) { return i.done; });
+  return {
+    id: list.id,
+    label: list.label || '',
+    color: list.color || '#888',
+    kid: String(list.label || '').replace(pccMissingPrefix_(), ''),
+    items: open.concat(done)
+  };
 }
 
-function readRewards_(ss) {
-  var table = readTable_(ss, SHEET_DEFS.catalogo);
-  if (table.missing) return [];
-  return table.rows.map(function (row) {
-    return {
-      row: row.row,
-      name: String(row['Recompensa'] || ''),
-      cost: Number(row['Costo en puntos']) || 0,
-      needsAdult: yesNo(row['Requiere adulto'], true),
-      notes: String(row['Notas'] || '')
-    };
-  }).filter(function (item) { return item.name; });
+function findTodoListId_() {
+  var lists = skylightRecords_(skylightRequest_('GET', '/frames/' + skylightFrameId_() + '/lists'));
+  for (var i = 0; i < lists.length; i++) {
+    if (lists[i].kind === 'to_do' && String(lists[i].label || '') === pccTodoLabel_()) return lists[i].id;
+  }
+  throw new Error('No está la lista To-Do List en Skylight.');
 }
 
-function readLedger_(ss) {
-  var table = readTable_(ss, SHEET_DEFS.movimientos);
-  if (table.missing) return [];
-  return table.rows.map(function (row) {
-    return {
-      row: row.row,
-      date: String(row['Fecha'] || ''),
-      who: String(row['Quién'] || ''),
-      points: Number(row['Puntos']) || 0,
-      reason: String(row['Motivo'] || ''),
-      type: String(row['Tipo'] || ''),
-      status: String(row['Estado'] || '')
-    };
-  });
+function findListIdForItem_(itemId) {
+  var lists = skylightRecords_(skylightRequest_('GET', '/frames/' + skylightFrameId_() + '/lists'));
+  for (var i = 0; i < lists.length; i++) {
+    if (String(lists[i].kind) !== 'to_do') continue;
+    var items = skylightRecords_(skylightRequest_('GET', '/frames/' + skylightFrameId_() + '/lists/' + lists[i].id + '/list_items'));
+    for (var j = 0; j < items.length; j++) {
+      if (String(items[j].id) === String(itemId)) return lists[i].id;
+    }
+  }
+  return '';
 }
 
-function readSafety_(ss) {
-  var table = readTable_(ss, SHEET_DEFS.seguridad);
-  if (table.missing) return [];
-  return table.rows.map(function (row) {
-    return {
-      row: row.row,
-      type: String(row['Tipo'] || ''),
-      detail: String(row['Detalle'] || ''),
-      who: String(row['Quién'] || ''),
-      visibleTo: String(row['Visible para'] || ''),
-      until: String(row['Vigente hasta'] || ''),
-      notes: String(row['Notas'] || '')
-    };
-  }).filter(function (row) { return row.type || row.detail; });
-}
-
-function settingsMap_(ss) {
-  var table = readTable_(ss, SHEET_DEFS.ajustes);
+function loadCategoryMap_() {
   var map = {};
-  if (table.missing) return map;
-  table.rows.forEach(function (row) {
-    var key = normalizeKeyPart(row['Clave']);
-    if (key) map[key] = String(row['Valor'] == null ? '' : row['Valor']);
-  });
+  try {
+    var doc = skylightRequest_('GET', '/frames/' + skylightFrameId_() + '/categories');
+    skylightRecords_(doc).forEach(function (c) {
+      map[String(c.id)] = { id: c.id, label: c.label || '', color: c.color || '#888', chart: !!c.selected_for_chore_chart, profile: !!c.linked_to_profile };
+    });
+  } catch (err) {}
   return map;
 }
 
-function blockedKeys_(ss) {
-  var table = readTable_(ss, SHEET_DEFS.bloqueo);
-  if (table.missing) return [];
-  return table.rows.map(function (row) {
-    return String(row['Clave'] || '');
-  }).filter(Boolean);
-}
-
-function balancesFor_(ledger, kids) {
-  var names = (kids || []).map(function (kid) { return kid.name; });
-  names.push('Familia');
-  var seen = {};
-  var balances = [];
-  names.forEach(function (name) {
-    var key = normalizeKeyPart(name);
-    if (!name || seen[key]) return;
-    seen[key] = true;
-    balances.push({ who: name, points: pointsBalance(ledger, name) });
-  });
-  return balances;
-}
-
-function hasNativeDate_(rows) {
-  for (var i = 0; i < rows.length; i++) {
-    if (rows[i].nativeDate) return true;
-  }
-  return false;
-}
-
-function findKey_(rows, key) {
-  for (var i = 0; i < rows.length; i++) {
-    if (rows[i].key === key) return rows[i];
-  }
-  return null;
-}
-
-function deleteMatching_(ss, kind, key) {
-  var def = kind === 'quehacer' ? SHEET_DEFS.quehaceres : (kind === 'calendario' ? SHEET_DEFS.calendario : SHEET_DEFS.hoy);
-  var sheet = ss.getSheetByName(def.name);
-  if (!sheet) return;
-  var rows = kind === 'quehacer' ? readChores_(ss) : (kind === 'calendario' ? readEvents_(ss) : readTable_(ss, def).rows.map(mapHoy_));
-  var hits = [];
-  rows.forEach(function (row) {
-    if (row.key === key) hits.push(row.row);
-  });
-  hits.sort(function (a, b) { return b - a; });
-  hits.forEach(function (rowNumber) { sheet.deleteRow(rowNumber); });
-}
-
-function appendRow_(sheet, def, values) {
-  var rowNumber = Math.max(sheet.getLastRow(), 1) + 1;
-  def.headers.forEach(function (header, index) {
-    var cell = sheet.getRange(rowNumber, index + 1);
-    if (header === 'Hecho') {
-      cell.setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
-      cell.setValue(isChecked(values[header]));
-      return;
-    }
-    if (def.dateHeaders.indexOf(header) !== -1) cell.setNumberFormat(formatoTextoPlano_());
-    var raw = values[header] == null ? '' : values[header];
-    cell.setValue(asSafeCellText(raw));
-  });
-  return rowNumber;
-}
-
-function writeMapped_(sheet, def, rowNumber, values) {
-  def.headers.forEach(function (header, index) {
-    if (header === 'Hecho') return;
-    if (!Object.prototype.hasOwnProperty.call(values, header)) return;
-    var cell = sheet.getRange(rowNumber, index + 1);
-    if (def.dateHeaders.indexOf(header) !== -1) cell.setNumberFormat(formatoTextoPlano_());
-    cell.setValue(asSafeCellText(values[header]));
-  });
-}
-
-function writeSetting_(ss, key, value) {
-  var sheet = ss.getSheetByName(SHEET_DEFS.ajustes.name);
-  if (!sheet) throw new Error('FALTA_PESTANA');
-  var table = readTable_(ss, SHEET_DEFS.ajustes);
-  for (var i = 0; i < table.rows.length; i++) {
-    if (normalizeKeyPart(table.rows[i]['Clave']) === normalizeKeyPart(key)) {
-      writeMapped_(sheet, SHEET_DEFS.ajustes, table.rows[i].row, { 'Valor': value });
-      return;
+function loadSchoolCache_() {
+  var sheetId = pccProp_('SCHOOL_SHEET_ID', '');
+  if (!sheetId) throw new Error('Falta SCHOOL_SHEET_ID');
+  var ss = SpreadsheetApp.openById(sheetId);
+  var kids = [];
+  var missing = [];
+  var updatedNote = '';
+  var kidsSheet = ss.getSheetByName('Kids');
+  if (kidsSheet) {
+    var values = kidsSheet.getDataRange().getDisplayValues();
+    var current = null;
+    for (var r = 1; r < values.length; r++) {
+      var kidCol = String(values[r][0] || '').replace(/^\s+|\s+$/g, '');
+      var subject = String(values[r][1] || '').replace(/^\s+|\s+$/g, '');
+      var grade = String(values[r][2] || '').replace(/^\s+|\s+$/g, '');
+      var action = String(values[r][3] || '').replace(/^\s+|\s+$/g, '');
+      if (!kidCol && !subject && !grade && !action) continue;
+      if (kidCol && !subject && !grade) {
+        current = parseKidHeader_(kidCol);
+        current.action = action;
+        current.grades = [];
+        current.lowest = '';
+        kids.push(current);
+        continue;
+      }
+      var name = kidCol || (current && current.name) || '';
+      if (!current || (kidCol && normalizeName_(kidCol) !== normalizeName_(current.name))) {
+        current = { name: prettyKidName_(name), raw: name, gradeLabel: '', teacher: '', action: action, grades: [], lowest: '' };
+        kids.push(current);
+      }
+      if (subject && /next event/i.test(subject)) {
+        current.nextEvent = grade || action;
+        continue;
+      }
+      if (subject) {
+        current.grades.push({ subject: subject, grade: grade });
+        if (/lowest/i.test(grade) || !current.lowest) {
+          if (/lowest/i.test(grade)) current.lowest = subject + ' · ' + grade;
+        }
+      }
+      if (action && current && !current.action) current.action = action;
     }
   }
-  appendRow_(sheet, SHEET_DEFS.ajustes, { 'Clave': key, 'Valor': value });
-}
-
-function ensureSheet_(ss, def) {
-  var sheet = ss.getSheetByName(def.name);
-  if (!sheet) sheet = ss.insertSheet(def.name);
-  var width = def.headers.length;
-  var current = sheet.getRange(1, 1, 1, width).getValues()[0];
-  var blank = true;
-  for (var i = 0; i < current.length; i++) {
-    if (current[i] !== '' && current[i] != null) blank = false;
-  }
-  var same = def.headers.every(function (header, index) { return current[index] === header; });
-  if (blank || (!same && sheet.getLastRow() <= 1)) {
-    sheet.getRange(1, 1, 1, width).setValues([def.headers]);
-    sheet.getRange(1, 1, 1, width).setFontWeight('bold');
-    sheet.setFrozenRows(1);
-    same = true;
-  }
-  formatColumns_(sheet, def);
-  return { warning: same ? '' : def.name };
-}
-
-function formatColumns_(sheet, def) {
-  var height = Math.min(500, sheet.getMaxRows() - 1);
-  if (height < 1) return;
-  def.headers.forEach(function (header, index) {
-    var range = sheet.getRange(2, index + 1, height, 1);
-    if (header === 'Hecho') {
-      range.setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
+  var hoy = ss.getSheetByName('Today & this week');
+  if (hoy) {
+    var rows = hoy.getDataRange().getDisplayValues();
+    var inMissing = false;
+    for (var i = 1; i < rows.length; i++) {
+      var section = String(rows[i][0] || '');
+      if (/KIDS MISSING WORK/i.test(section) || /TRABAJO FALTANTE/i.test(section)) {
+        inMissing = true;
+        continue;
+      }
+      if (section && !/true|false/i.test(section) && !rows[i][1] && !rows[i][2]) {
+        inMissing = false;
+        continue;
+      }
+      if (!inMissing) continue;
+      var due = String(rows[i][1] || '');
+      var who = String(rows[i][2] || '');
+      var what = String(rows[i][3] || '');
+      var notes = String(rows[i][4] || '');
+      if (!what) continue;
+      missing.push({ due: due, kid: who, what: what, notes: notes });
     }
-    if (def.dateHeaders.indexOf(header) !== -1) range.setNumberFormat(formatoTextoPlano_());
-  });
-  if (def.name === SHEET_DEFS.hoy.name) {
-    var column = def.headers.indexOf('Sección') + 1;
-    var rule = SpreadsheetApp.newDataValidation()
-      .requireValueInList(['Para ustedes', 'Trabajo faltante'], true)
-      .setAllowInvalid(true)
-      .build();
-    sheet.getRange(2, column, height, 1).setDataValidation(rule);
+  }
+  var novedades = ss.getSheetByName('Whats new');
+  if (novedades && novedades.getLastRow() >= 2) {
+    var last = novedades.getRange(novedades.getLastRow(), 1, 1, 2).getDisplayValues()[0];
+    if (last[0] || last[1]) updatedNote = String(last[0] || '') + (last[1] ? ' — ' + last[1] : '');
+  }
+  var whatsNew = [];
+  if (novedades && novedades.getLastRow() >= 2) {
+    var wn = novedades.getRange(2, 1, novedades.getLastRow() - 1, 2).getDisplayValues();
+    wn.forEach(function (r) {
+      if (r[0] || r[1]) whatsNew.push({ date: String(r[0] || ''), text: String(r[1] || '') });
+    });
+    whatsNew = whatsNew.slice(-12);
+  }
+  var today = Utilities.formatDate(new Date(), pccTz_(), 'yyyy-MM-dd');
+  missing.forEach(function (m) { m.dueYmd = parseSchoolDate_(m.due, today); });
+  var schoolDays = [];
+  var calSheet = ss.getSheetByName('Calendar');
+  if (calSheet && calSheet.getLastRow() >= 2) {
+    var crow = calSheet.getRange(2, 1, calSheet.getLastRow() - 1, 4).getDisplayValues();
+    crow.forEach(function (r) {
+      var title = String(r[2] || '');
+      var kind = '';
+      if (/no school|no hay clases|sin clases|break|vacaciones/i.test(title)) kind = 'off';
+      else if (/half day|early release|medio d[ií]a|salida temprano/i.test(title)) kind = 'half';
+      if (!kind) return;
+      var parts = String(r[0] || '').split(/\s+[-–]\s+/);
+      var a = parseSchoolDate_(parts[0], today);
+      var b = parts[1] ? parseSchoolDate_(parts[1], today) : a;
+      if (!a) return;
+      if (!b || b < a) b = a;
+      var guard = 0;
+      for (var d = a; d <= b && guard < 40; d = addDaysYmd_(d, 1), guard++) {
+        schoolDays.push({ date: d, kind: kind, title: title });
+      }
+    });
+  }
+  return { kids: kids, missing: missing, updatedNote: updatedNote, whatsNew: whatsNew, schoolDays: schoolDays };
+}
+
+function parseKidHeader_(text) {
+  var m = String(text).match(/^([A-Za-zÁÉÍÓÚáéíóúñÑ]+)\s*[—\-]+\s*(.*)$/);
+  var name = prettyKidName_(m ? m[1] : text);
+  var rest = m ? m[2] : '';
+  var gradeLabel = '';
+  var teacher = '';
+  var gm = rest.match(/(\d+(st|nd|rd|th)\s*grade)/i);
+  if (gm) gradeLabel = gm[1];
+  var tm = rest.match(/Mrs\.?\s+[^,]+|Mr\.?\s+[^,]+|Ms\.?\s+[^,]+/i);
+  if (tm) teacher = tm[0];
+  return { name: name, raw: text, gradeLabel: gradeLabel, teacher: teacher, action: '', grades: [], lowest: '' };
+}
+
+function prettyKidName_(name) {
+  var n = String(name || '').replace(/^\s+|\s+$/g, '');
+  if (!n) return n;
+  return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
+}
+
+function normalizeName_(name) {
+  return String(name || '').replace(/^\s+|\s+$/g, '').split(/[\s—\-]/)[0].toLowerCase();
+}
+
+function addDaysYmd_(ymd, days) {
+  var parts = String(ymd).split('-');
+  var dt = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]) + days));
+  return Utilities.formatDate(dt, 'UTC', 'yyyy-MM-dd');
+}
+
+function formatLongDate_(ymd) {
+  var parts = String(ymd).split('-');
+  var dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  var months = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  var days = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  return days[dt.getDay()] + ', ' + dt.getDate() + ' de ' + months[dt.getMonth()] + ' de ' + dt.getFullYear();
+}
+
+function formatShortDateFromIso_(iso) {
+  var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return '';
+  var months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return String(Number(m[3])) + ' ' + months[Number(m[2]) - 1];
+}
+
+/** Skylight manda UTC ("...Z"). Los de todo el día vienen a medianoche UTC: se usa la fecha tal cual. */
+function localStamp_(iso, allDay) {
+  var str = String(iso || '');
+  if (!str) return '';
+  if (allDay || !/[zZ]|[+\-]\d{2}:?\d{2}$/.test(str)) return str.substring(0, 16).replace(/^(\d{4}-\d{2}-\d{2})$/, '$1T00:00');
+  var d = new Date(str);
+  if (isNaN(d.getTime())) return str.substring(0, 16);
+  return Utilities.formatDate(d, pccTz_(), "yyyy-MM-dd'T'HH:mm");
+}
+
+function formatEventWhen_(ev) {
+  var start = localStamp_(ev.starts_at, !!ev.all_day);
+  var m = String(start).match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
+  var day = formatShortDateFromIso_(start) || String(start).substring(0, 10);
+  if (ev.all_day) return day + ' · todo el día';
+  if (m) return day + ' · ' + formatHour_(m[2]);
+  return day || start;
+}
+
+function formatChoreWhen_(ch, overdue, today) {
+  var start = String(ch.start || '');
+  var time = ch.start_time || '';
+  var day = start === today ? 'hoy' : (formatShortDateFromIso_(start) || start);
+  var label = time ? (day + ' · ' + formatHour_(time)) : day;
+  return overdue ? ('Atrasado · ' + label) : label;
+}
+
+function formatHour_(hhmm) {
+  var p = String(hhmm).split(':');
+  var h = Number(p[0]);
+  var min = p[1] || '00';
+  var ampm = h >= 12 ? 'pm' : 'am';
+  var h12 = h % 12;
+  if (!h12) h12 = 12;
+  return h12 + ':' + min + ' ' + ampm;
+}
+
+function trimLabel_(s) {
+  return String(s || '').replace(/^\s+|\s+$/g, '');
+}
+
+/* ---------- Rediseño: calendario por mes, quehaceres por persona, clima ---------- */
+
+function autorizarPermisos(){ UrlFetchApp.fetch('https://app.ourskylight.com'); }
+
+function defaultEventRange_(today) {
+  var p = String(today).split('-');
+  var first = p[0] + '-' + p[1] + '-01';
+  var dow = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, 1)).getUTCDay();
+  var from = addDaysYmd_(first, -dow);
+  var to = addDaysYmd_(from, 41);
+  var soon = addDaysYmd_(today, 14);
+  if (soon > to) to = soon;
+  return { from: from, to: to };
+}
+
+/** Eventos de un rango (para cambiar de mes en el calendario). Máximo 75 días. */
+function obtenerEventosRaw_(desde, hasta) {
+  var re = /^\d{4}-\d{2}-\d{2}$/;
+  desde = String(desde || ''); hasta = String(hasta || '');
+  if (!re.test(desde) || !re.test(hasta) || hasta < desde) return { ok: false, error: 'Rango inválido.', events: [] };
+  if (addDaysYmd_(desde, 75) < hasta) return { ok: false, error: 'Rango demasiado largo.', events: [] };
+  if (!skylightConfigured_()) return { ok: false, missingCreds: true, error: 'Falta conectar Skylight', events: [] };
+  try {
+    return { ok: true, from: desde, to: hasta, events: loadUpcomingEvents_(desde, hasta) };
+  } catch (err) {
+    return { ok: false, error: 'No se pudieron cargar los eventos de Skylight.', events: [] };
   }
 }
 
-function seedSettings_(ss) {
-  var map = settingsMap_(ss);
-  DEFAULT_SETTINGS.forEach(function (pair) {
-    if (Object.prototype.hasOwnProperty.call(map, normalizeKeyPart(pair[0]))) return;
-    writeSetting_(ss, pair[0], pair[1]);
-    map[normalizeKeyPart(pair[0])] = String(pair[1]);
+function peopleFromCategories_(catMap) {
+  var byName = {};
+  familyRoster_().forEach(function (m, i) {
+    var key = trimLabel_(m.name || '').toLowerCase();
+    if (!key) return;
+    byName[key] = {
+      rank: (typeof m.rank === 'number') ? m.rank : i,
+      kid: String(m.role || '').toLowerCase() === 'child'
+    };
   });
-}
-
-function dropDefaultEmpty_(ss) {
-  ['Sheet1', 'Hoja 1'].forEach(function (name) {
-    var sheet = ss.getSheetByName(name);
-    if (sheet && ss.getSheets().length > 1 && sheet.getLastRow() === 0) ss.deleteSheet(sheet);
+  var out = [];
+  Object.keys(catMap).forEach(function (k) {
+    var c = catMap[k];
+    if (!c.chart) return;
+    var label = trimLabel_(c.label);
+    var meta = byName[label.toLowerCase()] || { rank: 50, kid: false };
+    out.push({ id: String(c.id), label: label, color: c.color, kid: meta.kid, rank: meta.rank });
   });
+  out.sort(function (a, b) { return a.rank - b.rank || a.label.localeCompare(b.label, 'es'); });
+  return out;
 }
 
-function todayParts_(tz) {
-  var formatted = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
-  var bits = formatted.split('-');
-  return { y: Number(bits[0]), m: Number(bits[1]), d: Number(bits[2]) };
+/** Quehaceres de hoy (hechos y pendientes) más los atrasados abiertos. Solo lectura. */
+function loadChoresDay_(today, cats) {
+  var doc = skylightRequest_('GET', '/frames/' + skylightFrameId_() + '/chores', {
+    query: { after: today, before: today, include_up_for_grabs: 'true', include_late: 'true' }
+  });
+  return mapChores_(flattenChoresDoc_(doc), today, cats || loadCategoryMap_());
 }
 
-function nowParts_(tz) {
-  var formatted = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm');
-  var bits = formatted.split(' ');
-  var date = bits[0].split('-');
-  var time = bits[1].split(':');
+function mapChores_(records, today, cats) {
+  var rows = [];
+  records.forEach(function (ch) {
+    var st = String(ch.status || '').toLowerCase();
+    var done = st === 'complete' || st === 'completed' || st === 'done';
+    var start = String(ch.start || '');
+    var overdue = !done && start && start < today;
+    if (overdue && ch.recurring_until && String(ch.recurring_until) < today && start < addDaysYmd_(today, -30)) return;
+    if (!done && !overdue && start && start > today) return;
+    var catIds = ch.category_ids || (ch.category_id ? [ch.category_id] : []);
+    if (!catIds.length) catIds = [''];
+    catIds.forEach(function (catId) {
+      var cat = cats[String(catId)] || {};
+      rows.push({
+        id: ch.id,
+        title: trimLabel_(ch.summary || ''),
+        start: start,
+        startTime: ch.start_time || '',
+        timeLabel: ch.start_time ? formatHour_(ch.start_time) : '',
+        whenLabel: formatChoreWhen_(ch, overdue, today),
+        overdue: !!overdue,
+        done: done,
+        recurring: !!ch.recurring,
+        recurrence: recurrenceLabel_(ch),
+        points: ch.reward_points || null,
+        routine: !!ch.routine,
+        personId: String(catId || ''),
+        person: trimLabel_(cat.label || (ch.up_for_grabs ? 'Quien pueda' : 'Sin asignar')),
+        color: cat.color || '#9CA3AF'
+      });
+    });
+  });
+  rows.sort(function (a, b) {
+    if (a.person !== b.person) return a.person.localeCompare(b.person, 'es');
+    if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
+    return String(a.startTime || '99').localeCompare(String(b.startTime || '99'));
+  });
+  return rows;
+}
+
+function recurrenceLabel_(ch) {
+  if (!ch.recurring) return 'Una vez';
+  var rule = '';
+  (ch.recurrence_set || []).forEach(function (line) { if (/^RRULE:/.test(line)) rule = line.substring(6); });
+  if (!rule) return 'Se repite';
+  var parts = {};
+  rule.split(';').forEach(function (kv) { var x = kv.split('='); parts[x[0]] = x[1] || ''; });
+  var interval = Number(parts.INTERVAL || 1);
+  var names = { MO: 'lun', TU: 'mar', WE: 'mié', TH: 'jue', FR: 'vie', SA: 'sáb', SU: 'dom' };
+  if (parts.FREQ === 'DAILY') return interval > 1 ? ('Cada ' + interval + ' días') : 'Todos los días';
+  if (parts.FREQ === 'WEEKLY') {
+    var days = parts.BYDAY ? parts.BYDAY.split(',') : [];
+    var prefix = interval > 1 ? ('Cada ' + interval + ' semanas: ') : '';
+    if (days.length === 7) return prefix + 'Todos los días';
+    if (days.length === 5 && ['MO','TU','WE','TH','FR'].every(function (d) { return days.indexOf(d) >= 0; })) return prefix + 'Lun a vie';
+    if (!days.length) return prefix || 'Cada semana';
+    var order = ['SU','MO','TU','WE','TH','FR','SA'];
+    days.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
+    var labels = days.map(function (d) { return names[d] || d; });
+    var txt = labels.length === 1 ? ('Cada ' + labels[0]) : (labels.slice(0, -1).join(', ') + ' y ' + labels[labels.length - 1]);
+    return prefix + txt.charAt(0).toUpperCase() + txt.slice(1);
+  }
+  if (parts.FREQ === 'MONTHLY') return interval > 1 ? ('Cada ' + interval + ' meses') : 'Cada mes';
+  return 'Se repite';
+}
+
+/** Fechas de la hoja en texto ("Dec 5", "Thu Nov 19", "5 dic") al año escolar actual. */
+function parseSchoolDate_(text, today) {
+  var t = String(text || '').toLowerCase();
+  var iso = t.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return iso[0];
+  var months = { jan: 1, ene: 1, feb: 2, mar: 3, apr: 4, abr: 4, may: 5, jun: 6, jul: 7, aug: 8, ago: 8, sep: 9, oct: 10, nov: 11, dec: 12, dic: 12 };
+  var m = t.match(/([a-záéíóú]{3})[a-záéíóú]*\.?\s+(\d{1,2})\b/);
+  var mon = 0, day = 0;
+  if (m && months[m[1]]) { mon = months[m[1]]; day = Number(m[2]); }
+  else {
+    var m2 = t.match(/\b(\d{1,2})\s+(?:de\s+)?([a-záéíóú]{3})/);
+    if (m2 && months[m2[2]]) { mon = months[m2[2]]; day = Number(m2[1]); }
+  }
+  if (!mon || !day) return '';
+  var ty = Number(String(today).substring(0, 4));
+  var tm = Number(String(today).substring(5, 7));
+  var fall = tm >= 7 ? ty : ty - 1;
+  var year = mon >= 7 ? fall : fall + 1;
+  return year + '-' + (mon < 10 ? '0' : '') + mon + '-' + (day < 10 ? '0' : '') + day;
+}
+
+/** Clima en °C y km/h, hoy + 7 días, en la ubicación de la config. Primero Open-Meteo; si falla, api.weather.gov.
+ *  Caché 30 min; si las dos fuentes fallan, devuelve el último clima bueno (hasta 12 h) marcado como viejo. */
+function obtenerClimaRaw_() {
+  if (!weatherPoint_()) return { ok: false, error: 'Falta la ubicación del clima (WEATHER_LAT y WEATHER_LON).' };
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('PCC_CLIMA_V3');
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var errors = [];
+  var out = null;
+  try { out = climaOpenMeteo_(); } catch (e1) { errors.push('open-meteo: ' + shortErr_(e1)); }
+  if (!out) { try { out = climaNws_(); } catch (e2) { errors.push('nws: ' + shortErr_(e2)); } }
+  if (out) {
+    var txt = JSON.stringify(out);
+    cache.put('PCC_CLIMA_V3', txt, 1800);
+    cache.put('PCC_CLIMA_LAST_V3', txt, 43200);
+    return out;
+  }
+  var last = cache.get('PCC_CLIMA_LAST_V3');
+  if (last) { try { var old = JSON.parse(last); old.stale = true; return old; } catch (e3) {} }
+  console.warn('Clima no disponible: ' + errors.join(' | '));
+  return { ok: false, error: 'No se pudo leer el clima.', detail: errors.join(' | ') };
+}
+
+function shortErr_(e) { return String((e && e.message) || e || '').substring(0, 120); }
+
+/** Grados (0–360) a punto cardinal en español. */
+function windDirLabel_(deg) {
+  if (deg === null || deg === undefined || isNaN(Number(deg))) return '';
+  var names = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+  return names[Math.round(((Number(deg) % 360) + 360) % 360 / 45) % 8];
+}
+
+function climaOpenMeteo_() {
+  var point = weatherPoint_();
+  if (!point) throw new Error('sin ubicación');
+  var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + point.lat + '&longitude=' + point.lon +
+    '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant' +
+    '&temperature_unit=celsius&wind_speed_unit=kmh&timezone=' + encodeURIComponent(pccTz_()) + '&forecast_days=8';
+  var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+  var code = res.getResponseCode();
+  if (code !== 200) throw new Error('HTTP ' + code);
+  var j = JSON.parse(res.getContentText());
+  if (!j || !j.current || !j.daily || !j.daily.time) throw new Error('respuesta sin datos');
+  var d = j.daily;
   return {
-    y: Number(date[0]),
-    m: Number(date[1]),
-    d: Number(date[2]),
-    hh: Number(time[0]),
-    mm: Number(time[1])
+    ok: true, source: 'Open-Meteo', place: point.place, units: 'C',
+    now: {
+      temp: Math.round(j.current.temperature_2m), feels: Math.round(j.current.apparent_temperature), code: j.current.weather_code,
+      wind: Math.round(j.current.wind_speed_10m), windDir: windDirLabel_(j.current.wind_direction_10m)
+    },
+    days: d.time.map(function (day, i) {
+      return {
+        date: day, code: d.weather_code[i],
+        max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]),
+        rain: d.precipitation_probability_max[i] || 0,
+        wind: Math.round((d.wind_speed_10m_max || [])[i] || 0), windDir: windDirLabel_((d.wind_direction_10m_dominant || [])[i])
+      };
+    })
   };
 }
 
-function heading_(today, lang) {
-  var name = weekdayName(today.y, today.m, today.d, lang) || '';
-  var raw = toRawDate(today.y, today.m, today.d, lang, null, true) || '';
-  return (name + ' ' + raw).trim();
+function fToC_(f) { return Math.round((Number(f) - 32) * 5 / 9); }
+/** "5 to 15 mph" -> km/h del valor mayor. */
+function mphTextToKmh_(txt) {
+  var nums = String(txt || '').match(/\d+/g) || ['0'];
+  return Math.round(Math.max.apply(null, nums.map(Number)) * 1.609);
 }
+function nwsDirEs_(d) { return String(d || '').replace(/W/g, 'O'); }
 
-function two_(number) {
-  return (number < 10 ? '0' : '') + number;
-}
-
-function formatoTextoPlano_() {
-  // Código de formato de Google Sheets para texto plano.
-  return String.fromCharCode(64);
-}
-
-function fail_(code) {
-  var both = {
-    NO_SHEET: ['No encuentro la hoja de esta familia.', 'I cannot find this family sheet.'],
-    FALTA_PESTANA: ['Falta una pestaña. En el menú Centro familiar, elige Preparar pestañas.', 'A tab is missing. In the Family hub menu, choose Prepare tabs.'],
-    FALTA_DATO: ['Falta quién o qué hay que hacer.', 'Who, or what to do, is missing.'],
-    NO_ENCUENTRO: ['Esa fila ya no está.', 'That row is no longer there.'],
-    SOLO_PARA_USTEDES: ['Eso se edita en Para ustedes.', 'Edit that under For you.'],
-    YA_EXISTE: ['Ya hay una fila igual. No la dupliqué.', 'An identical row already exists. I did not duplicate it.'],
-    BLOQUEADO: ['La familia pidió no restaurar esto.', 'The family asked not to restore this.'],
-    OCUPADO: ['La hoja está ocupada. No reintenté en bucle.', 'The sheet is busy. I did not retry in a loop.'],
-    PRIMERO_HECHO: ['Marca el quehacer como hecho antes de anotar puntos.', 'Mark the chore done before recording points.'],
-    SIN_PUNTOS: ['Ese quehacer no tiene puntos.', 'That chore has no points.'],
-    PUNTOS_INSUFICIENTES: ['No alcanzan los puntos confirmados.', 'There are not enough confirmed points.'],
-    NO_ES_CANJE: ['Eso no es un canje.', 'That is not a redemption.'],
-    ERROR: ['No pude completar eso.', 'I could not finish that.']
+function climaNws_() {
+  var point = weatherPoint_();
+  if (!point) throw new Error('sin ubicación');
+  var cache = CacheService.getScriptCache();
+  var hdr = { 'Accept': 'application/geo+json', 'User-Agent': 'ParentControlCenter (family page)' };
+  var nwsKey = 'PCC_NWS_' + point.lat + '_' + point.lon;
+  var pts = cache.get(nwsKey);
+  if (!pts) {
+    var r = UrlFetchApp.fetch('https://api.weather.gov/points/' + point.lat + ',' + point.lon, { muteHttpExceptions: true, headers: hdr });
+    if (r.getResponseCode() !== 200) throw new Error('points HTTP ' + r.getResponseCode());
+    var pj = JSON.parse(r.getContentText()).properties;
+    pts = JSON.stringify({ f: pj.forecast, h: pj.forecastHourly });
+    cache.put(nwsKey, pts, 21600);
+  }
+  var p = JSON.parse(pts);
+  var rs = UrlFetchApp.fetchAll([
+    { url: p.f, muteHttpExceptions: true, headers: hdr },
+    { url: p.h, muteHttpExceptions: true, headers: hdr }
+  ]);
+  if (rs[0].getResponseCode() !== 200) throw new Error('forecast HTTP ' + rs[0].getResponseCode());
+  var periods = JSON.parse(rs[0].getContentText()).properties.periods || [];
+  var hourly = rs[1].getResponseCode() === 200 ? (JSON.parse(rs[1].getContentText()).properties.periods || []) : [];
+  var byDay = {}, order = [];
+  periods.forEach(function (pe) {
+    var day = String(pe.startTime).substring(0, 10);
+    if (!byDay[day]) { byDay[day] = { date: day, max: null, min: null, rain: 0, code: null, wind: 0, windDir: '' }; order.push(day); }
+    var x = byDay[day], t = pe.temperatureUnit === 'C' ? Math.round(pe.temperature) : fToC_(pe.temperature);
+    if (pe.isDaytime) { x.max = t; x.code = nwsCode_(pe.shortForecast); } else { x.min = t; if (x.code === null) x.code = nwsCode_(pe.shortForecast); }
+    var pr = pe.probabilityOfPrecipitation && pe.probabilityOfPrecipitation.value;
+    if (pr && pr > x.rain) x.rain = pr;
+    var w = mphTextToKmh_(pe.windSpeed);
+    if (w >= x.wind) { x.wind = w; x.windDir = nwsDirEs_(pe.windDirection); }
+  });
+  var days = order.slice(0, 8).map(function (day) { var x = byDay[day]; if (x.max === null) x.max = x.min; if (x.min === null) x.min = x.max; return x; });
+  if (!days.length) throw new Error('sin periodos');
+  var h0 = hourly[0] || periods[0];
+  var nowC = h0.temperatureUnit === 'C' ? Math.round(h0.temperature) : fToC_(h0.temperature);
+  return {
+    ok: true, source: 'NWS', place: point.place, units: 'C',
+    now: { temp: nowC, feels: nowC, code: nwsCode_(h0.shortForecast), wind: mphTextToKmh_(h0.windSpeed), windDir: nwsDirEs_(h0.windDirection) },
+    days: days
   };
-  var pair = both[code] || both.ERROR;
-  return { ok: false, code: code || 'ERROR', es: pair[0], en: pair[1] };
+}
+
+function nwsCode_(txt) {
+  var t = String(txt || '').toLowerCase();
+  if (/thunder/.test(t)) return 95;
+  if (/snow|sleet|flurr/.test(t)) return 73;
+  if (/freezing/.test(t)) return 66;
+  if (/shower/.test(t)) return 80;
+  if (/rain|drizzle/.test(t)) return 63;
+  if (/fog|haze|smoke/.test(t)) return 45;
+  if (/mostly cloudy|overcast|^cloudy/.test(t)) return 3;
+  if (/partly/.test(t)) return 2;
+  if (/mostly sunny|mostly clear/.test(t)) return 1;
+  return 0;
+}
+
+/* ---------- Formato de fecha en To-Dos y Missing Work ----------
+ * Formato fijo al inicio del texto:  "📅 3 dic · Texto"  (año opcional: "📅 3 ene 2027 · Texto").
+ * El año se omite cuando cae en el año escolar actual (jul–jun).
+ */
+var DUE_MONTHS_ES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+var DUE_PREFIX_RE = /^\s*📅\s*(\d{1,2})\s+([a-záéíóú]{3})[a-záéíóú]*\.?(?:\s+(\d{4}))?\s*[·•\-—]\s*/i;
+
+function dueLabelPrefix_(ymd) {
+  var p = String(ymd).split('-');
+  var y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+  var today = Utilities.formatDate(new Date(), pccTz_(), 'yyyy-MM-dd');
+  var guess = parseSchoolDate_(d + ' ' + DUE_MONTHS_ES[m - 1], today);
+  var yearTxt = guess && guess.substring(0, 4) === String(y) ? '' : (' ' + y);
+  return '📅 ' + d + ' ' + DUE_MONTHS_ES[m - 1] + yearTxt + ' · ';
+}
+
+function stripDuePrefix_(label) {
+  return String(label || '').replace(DUE_PREFIX_RE, '');
+}
+
+function parseItemDue_(label) {
+  var str = String(label || '');
+  var today = Utilities.formatDate(new Date(), pccTz_(), 'yyyy-MM-dd');
+  var m = str.match(DUE_PREFIX_RE);
+  if (m) {
+    var ymd = parseSchoolDate_(m[1] + ' ' + m[2], today);
+    if (ymd && m[3]) ymd = m[3] + ymd.substring(4);
+    return ymd;
+  }
+  return '';
+}
+
+/* ---------- v21: lecturas de Skylight en paralelo y caché corto ---------- */
+
+var SKY_CACHE_KEY = 'PCC_SKY_V22';
+var SKY_LAST_KEY = 'PCC_SKY_LAST_V23';
+var ESC_CACHE_KEY = 'PCC_ESC_V23';
+
+/** Varias lecturas GET de Skylight en una sola ronda (UrlFetchApp.fetchAll). Devuelve un doc o un Error por petición. */
+function skylightBatch_(reqs) {
+  var token = skylightAccessToken_();
+  function build(tok) {
+    return reqs.map(function (r) {
+      var url = SKYLIGHT_API_BASE + r.path;
+      if (r.query) {
+        var parts = [];
+        Object.keys(r.query).forEach(function (k) {
+          if (r.query[k] === undefined || r.query[k] === null) return;
+          parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(r.query[k])));
+        });
+        if (parts.length) url += '?' + parts.join('&');
+      }
+      return {
+        url: url, method: 'get', muteHttpExceptions: true, followRedirects: true,
+        headers: { 'Authorization': 'Bearer ' + tok, 'skylight-api-version': SKYLIGHT_API_VERSION, 'Accept': 'application/json' }
+      };
+    });
+  }
+  var res = UrlFetchApp.fetchAll(build(token));
+  if (res.some(function (x) { return x.getResponseCode() === 401; })) {
+    CacheService.getScriptCache().remove(TOKEN_CACHE_KEY);
+    res = UrlFetchApp.fetchAll(build(skylightAccessToken_()));
+  }
+  return res.map(function (x, i) {
+    var code = x.getResponseCode();
+    if (code === 204) return null;
+    if (code < 200 || code >= 300) return new Error('Skylight API HTTP ' + code + ' en ' + reqs[i].path);
+    var text = x.getContentText() || '';
+    if (!text) return null;
+    try { return JSON.parse(text); } catch (e) { return new Error('Skylight API: respuesta no JSON en ' + reqs[i].path); }
+  });
+}
+
+function map_(catMap, c) {
+  catMap[String(c.id)] = { id: c.id, label: c.label || '', color: c.color || '#888', chart: !!c.selected_for_chore_chart, profile: !!c.linked_to_profile };
+}
+
+/** Los quehaceres traen la persona en relationships.category (no hay atributo category_id). */
+function flattenChoresDoc_(doc) {
+  if (!doc) return [];
+  if (Object.prototype.toString.call(doc) === '[object Array]') return doc;
+  var rows = doc.data || [];
+  if (Object.prototype.toString.call(rows) !== '[object Array]') rows = [rows];
+  return rows.map(function (row) {
+    var flat = {};
+    var attrs = row.attributes || row;
+    Object.keys(attrs).forEach(function (k) { flat[k] = attrs[k]; });
+    flat.id = row.id || attrs.id;
+    var rel = row.relationships || {};
+    [['category', 'category_id', 'category_ids'], ['completed_category', 'completed_category_id', 'completed_category_ids']].forEach(function (r) {
+      var d = rel[r[0]] && rel[r[0]].data;
+      if (!d) return;
+      if (Object.prototype.toString.call(d) === '[object Array]') {
+        if (d.length === 1) flat[r[1]] = String(d[0].id);
+        else if (d.length) flat[r[2]] = d.map(function (x) { return String(x.id); });
+      } else if (d.id) flat[r[1]] = String(d.id);
+    });
+    return flat;
+  });
+}
+
+function enrichListFromDoc_(list, itemsDoc) {
+  var items = skylightRecords_(itemsDoc).map(function (item) {
+    return {
+      id: item.id, listId: list.id, label: item.label || '',
+      text: stripDuePrefix_(item.label || ''), dueYmd: parseItemDue_(item.label || ''),
+      status: item.status || 'pending', done: String(item.status || '') === 'completed'
+    };
+  });
+  var open = items.filter(function (i) { return !i.done; });
+  var done = items.filter(function (i) { return i.done; });
+  return { id: list.id, label: list.label || '', color: list.color || '#888', kid: String(list.label || '').replace(pccMissingPrefix_(), ''), items: open.concat(done) };
+}
+
+/** Caché por trozos (CacheService limita 100 KB por valor). */
+function pccCachePut_(key, obj, ttl) {
+  try {
+    var txt = JSON.stringify(obj), size = 90000, n = Math.ceil(txt.length / size);
+    if (n > 8) return;
+    var map = {};
+    for (var i = 0; i < n; i++) map[key + '_' + i] = txt.substring(i * size, (i + 1) * size);
+    map[key + '_n'] = String(n);
+    CacheService.getScriptCache().putAll(map, ttl);
+  } catch (e) {}
+}
+function pccCacheGet_(key) {
+  try {
+    var c = CacheService.getScriptCache(), n = Number(c.get(key + '_n') || 0);
+    if (!n) return null;
+    var keys = [];
+    for (var i = 0; i < n; i++) keys.push(key + '_' + i);
+    var got = c.getAll(keys), txt = '';
+    for (var j = 0; j < n; j++) { if (got[keys[j]] == null) return null; txt += got[keys[j]]; }
+    return JSON.parse(txt);
+  } catch (e) { return null; }
+}
+function pccCacheClear_(key) { try { CacheService.getScriptCache().remove(key + '_n'); } catch (e) {} }
+
+/** Para correr desde el editor: mide cada paso y lo deja en el registro. No muestra credenciales. */
+function diagnosticoPagina() {
+  var t = Date.now();
+  var r = obtenerSkylight({ fresh: true });
+  console.log('obtenerSkylight: ' + (Date.now() - t) + ' ms · timing=' + JSON.stringify(r.timing) + ' · eventos=' + r.events.length + ' · quehaceres=' + r.chores.length +
+    ' · personas=' + r.people.length + ' · todos=' + r.todos.length + ' · listas MW=' + r.missingLists.length + ' · error=' + (r.error || 'ninguno'));
+  var sinPersona = r.chores.filter(function (c) { return !c.personId || c.person === 'Sin asignar'; }).length;
+  var porPersona = {};
+  r.chores.forEach(function (c) { porPersona[c.person] = (porPersona[c.person] || 0) + 1; });
+  console.log('Versión servidor: ' + r.serverVersion + ' · quehaceres sin persona: ' + sinPersona + ' · por persona=' + JSON.stringify(porPersona));
+  var r2 = obtenerSkylight(null);
+  var por2 = {};
+  r2.chores.forEach(function (c) { por2[c.person] = (por2[c.person] || 0) + 1; });
+  console.log('Como la página (con caché=' + !!r2.fromCache + '): por persona=' + JSON.stringify(por2));
+  try {
+    var raw = skylightRequest_('GET', '/frames/' + skylightFrameId_() + '/chores', { query: { after: r.today, before: r.today, include_up_for_grabs: 'true', include_late: 'true' } });
+    var row = (raw && raw.data && raw.data[0]) || {};
+    console.log('Quehacer crudo: relaciones=' + JSON.stringify(row.relationships || {}).substring(0, 300) + ' · ids de personas=' + r.people.map(function (p) { return p.id; }).join(','));
+  } catch (eRaw) { console.log('Quehacer crudo: ' + shortErr_(eRaw)); }
+  t = Date.now();
+  CacheService.getScriptCache().remove('PCC_CLIMA_V3');
+  var w = obtenerClima();
+  console.log('obtenerClima: ' + (Date.now() - t) + ' ms · ok=' + w.ok + ' · fuente=' + (w.source || '-') + ' · ahora ' + (w.now ? w.now.temp + '°C, viento ' + w.now.wind + ' km/h ' + w.now.windDir : '-') + ' · días=' + (w.days ? w.days.length : 0) + ' · ' + (w.detail || ''));
+  t = Date.now();
+  var e = obtenerEscuela();
+  console.log('obtenerEscuela: ' + (Date.now() - t) + ' ms · error=' + (e.error || 'ninguno'));
 }
