@@ -1,86 +1,106 @@
-# Centro familiar — plantilla.
-# Copia este archivo a config.yaml y rellénalo. config.yaml no se sube a git.
-# Family hub template.
-# Copy this file to config.yaml and fill it in. config.yaml is gitignored.
+# Centro de control familiar — plantilla única.
+# Copia este archivo a config.yaml (en esta misma carpeta) y rellénalo.
+# config.yaml está en .gitignore. No lo subas.
 #
-# Si un dato no existe, déjalo vacío. No inventes.
-# El bot debe decir "no consta en el expediente" / "not on record".
-# If you do not have a fact, leave it empty. Do not invent it.
-
-bot:
-  name: "{{BOT_NAME}}"
-  timezone: "{{TIMEZONE}}"
-  language: "{{LANGUAGE}}"
-  week_start: "{{WEEK_START}}"
+# Los valores <ASI> son huecos. Sustitúyelos. Si no sabes un dato, déjalo vacío.
+# En la documentación, los ejemplos de niños son Kid A y Kid B. No son personas reales.
+#
+# No escribas aquí contraseñas, tokens, la clave del bot ni la contraseña de app de Apple.
+# Esas van en otro sitio, y el asistente no las guarda en git:
+#   Skylight: el formulario de la página (propiedades del script).
+#   Apple: variable de entorno ICLOUD_APP_PASSWORD.
+#   WhatsApp: archivo apikey.txt del bot, modo 600, o la variable API_KEY.
 
 family:
-  name: "{{FAMILY_NAME}}"
-  parents:
+  name: "<FAMILY_NAME>"
+  timezone: "<TIMEZONE>"
+  language: "es"
+  week_start: "sunday"
+  location:
+    label: "<WEATHER_PLACE>"
+    latitude: "<WEATHER_LAT>"
+    longitude: "<WEATHER_LON>"
+  members:
     - id: PARENT_1
-      name: "{{PARENT_1}}"
-      nickname: "{{PARENT_1_NICKNAME}}"
-      role: operator
-    - id: PARENT_2
-      name: "{{PARENT_2}}"
-      nickname: "{{PARENT_2_NICKNAME}}"
+      name: "<PARENT_1>"
       role: adult
-  children:
+      operator: true
+      rank: 0
+      email: "<PARENT_1_EMAIL>"
+    - id: PARENT_2
+      name: "<PARENT_2>"
+      role: adult
+      operator: false
+      rank: 1
+      email: "<PARENT_2_EMAIL>"
     - id: CHILD_1
-      name: "{{CHILD_1}}"
-      grade: "{{CHILD_1_GRADE}}"
-      teacher: "{{TEACHER_1}}"
-      track_grades: true
+      name: "<CHILD_1>"
+      role: child
+      rank: 2
+      grade: "<CHILD_1_GRADE>"
+      teacher: "<TEACHER_1>"
+      teacher_email: "<TEACHER_1_EMAIL>"
+      school: "<SCHOOL_NAME>"
       color: "#3B82F6"
-      school: "{{SCHOOL_NAME}}"
     - id: CHILD_2
-      name: "{{CHILD_2}}"
-      grade: ""
-      teacher: ""
-      track_grades: false
+      name: "<CHILD_2>"
+      role: child
+      rank: 3
+      grade: "<CHILD_2_GRADE>"
+      teacher: "<TEACHER_2>"
+      teacher_email: "<TEACHER_2_EMAIL>"
+      school: "<SCHOOL_NAME>"
       color: "#8B5CF6"
-      school: "{{SCHOOL_NAME}}"
 
 school:
-  name: "{{SCHOOL_NAME}}"
-  platform: "{{SCHOOL_PLATFORM}}"
+  name: "<SCHOOL_NAME>"
+  platform: "<SCHOOL_PLATFORM>"
+  sheet_id: "<SCHOOL_SHEET_ID>"
   report_link_ttl_days: 14
 
-sheet:
-  id: "{{SHEET_ID}}"
-  title: "{{FAMILY_NAME}} — Centro familiar"
-  shared_page_url: "{{SHARED_PAGE_URL}}"
+skylight:
+  frame_id: "<SKYLIGHT_FRAME_ID>"
+  email: "<SKYLIGHT_EMAIL>"
+  todo_list_label: "To-Do List"
+  missing_work_prefix: "Missing Work "
+  missing_work_chore: "Terminar mi Missing Work"
 
-calendar:
-  provider: "{{CALENDAR_PROVIDER}}"
-  frame: "{{CALENDAR_FRAME}}"
-  frame_linked_calendar: "{{FRAME_LINKED_CALENDAR}}"
+icloud:
+  apple_id: "<ICLOUD_APPLE_ID>"
+  caldav_url: "https://caldav.icloud.com/"
+  calendar_name: "<ICLOUD_CALENDAR_NAME>"
+  calendar_url: "<ICLOUD_CALENDAR_URL>"
+  timezone: "<TIMEZONE>"
+
+apps_script:
+  owner_email: "<SCRIPT_OWNER_EMAIL>"
+  page_url: "<SHARED_PAGE_URL>"
+  page_key: "<PAGE_KEY>"
+  family_emails: "<FAMILY_EMAILS>"
+  title: "Parent Control Center"
+
+whatsapp:
+  host: "127.0.0.1"
+  port: 3000
+  group_name: "<WHATSAPP_GROUP_NAME>"
+  group_id: "<WHATSAPP_GROUP_ID>"
+  alert_recipient: "<OWNER_ALERT_RECIPIENT>"
 
 summary:
-  recipients: "{{SUMMARY_RECIPIENTS}}"
-  channel: "{{SUMMARY_CHANNEL}}"
   read_time: "06:00"
   send_time: "06:30"
+  channel: "whatsapp_bot"
 
-safety:
-  live_location: false
-  checkin_channel: "{{CHECKIN_CHANNEL}}"
+connectors:
+  skylight: true
+  gmail: true
+  drive: true
+  sheets: true
+  icloud: true
+  whatsapp: true
 
 chores:
   points_enabled: false
 
-modules:
-  escuela: true
-  calendario: true
-  quehaceres: true
-  seguridad: true
-  resumen: true
-
-# Notas de forma, no de una casa real:
-# timezone: zona IANA. Una forma válida y genérica es Etc/UTC.
-# language: es (defecto) o en.
-# week_start: sunday (defecto) o monday. En la hoja, domingo.
-# calendar.provider: google, icloud, outlook o none.
-# calendar.frame: none, o el producto del marco (ejemplo de producto: skylight).
-# summary.channel: whatsapp_web, whatsapp_cloud, email o manual.
-# No escribas aquí contraseñas, tokens ni números de teléfono.
-# Esos datos viven en el conector o en la hoja de la familia, nunca en git.
+safety:
+  live_location: false

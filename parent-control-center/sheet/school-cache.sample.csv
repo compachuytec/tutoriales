@@ -1,0 +1,24 @@
+# Caché escolar de ejemplo. Kid A y Kid B no son personas reales.
+# La página lee estas columnas por posición. Los encabezados son para la persona.
+
+# Pestaña: Kids
+Niño,Materia,Nota,Acción
+Kid A — 3rd grade Ms. Example,,,
+,Reading,90,
+,Math,80 (lowest),
+Kid B — 1st grade Mr. Example,,,
+,Reading,95,
+
+# Pestaña: Today & this week
+Sección,Entrega,Quién,Qué,Notas
+KIDS MISSING WORK,,,,
+,3 dic,Kid A,Ensayo de ciencias,Ejemplo ficticio
+
+# Pestaña: Whats new
+Fecha,Texto
+2 dic,Ejemplo: el viernes es medio día
+
+# Pestaña: Calendar
+Inicio,Fin,Título,Notas
+5 dic - 6 dic,,No school ejemplo,
+12 dic,,Half day ejemplo,

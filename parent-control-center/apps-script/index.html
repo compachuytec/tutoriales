@@ -1,811 +1,1075 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <base target="_top">
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Centro familiar</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Parent Control Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      color-scheme: light;
-      --paper: #f3eee4;
-      --card: #fffdf8;
-      --ink: #1c1917;
-      --muted: #57534e;
-      --line: #e6dccb;
-      --teal: #0f766e;
-      --teal-ink: #ffffff;
-      --amber-bg: #fff4df;
-      --amber-ink: #6b3a00;
-      --amber-line: #efd3a0;
-      --shadow: 0 1px 0 rgba(28, 25, 23, 0.05);
+      --bg: #fbf6ef; --bg2: #f5ede1; --card: #ffffff; --ink: #2a2723; --muted: #7b746b; --faint: #b3aba0;
+      --line: #efe6d9; --accent: #1f4d3a; --accent-soft: #e6efe9; --family: #0d9488;
+      --red: #c8372d; --red-soft: #fdecea; --amber: #b86e00; --amber-soft: #fff3dc;
+      --off: #f6e7cf; --half: #fbf1df; --radius: 22px;
+      --shadow: 0 1px 2px rgba(60,40,20,.04), 0 6px 22px rgba(60,40,20,.06);
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--paper);
-      color: var(--ink);
-      font-family: ui-sans-serif, system-ui, sans-serif;
-      line-height: 1.45;
-    }
-    button, input, select, textarea { font: inherit; color: inherit; }
-    button { cursor: pointer; }
-    :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
-    .wrap { width: 100%; max-width: 40rem; margin: 0 auto; padding: 0 1rem 3rem; }
-    .top {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      background: var(--paper);
-      padding: 0.85rem 0 0.75rem;
-    }
-    .top-row { display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start; }
-    h1 { font-size: 1.45rem; line-height: 1.2; margin: 0; }
-    .sub { color: var(--muted); margin: 0.2rem 0 0; }
-    .langs { display: flex; gap: 0.25rem; }
-    .langs button, .chip, .btn, .btn-quiet {
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: var(--card);
-      min-height: 2.75rem;
-      padding: 0.4rem 0.85rem;
-    }
-    .langs button[aria-pressed="true"], .chip[aria-pressed="true"] {
-      background: var(--teal);
-      color: var(--teal-ink);
-      border-color: var(--teal);
-    }
-    .btn {
-      background: var(--teal);
-      color: var(--teal-ink);
-      border-color: var(--teal);
-    }
-    .btn-quiet { background: transparent; }
-    .banner, .notice {
-      border-radius: 1rem;
-      padding: 0.8rem 1rem;
-      margin: 0.5rem 0;
-    }
-    .banner { background: #e7f4f2; border: 1px solid #b7ddd8; }
-    .notice { background: var(--amber-bg); border: 1px solid var(--amber-line); color: var(--amber-ink); }
-    section { margin-top: 1.25rem; }
-    h2 { font-size: 1.15rem; margin: 0 0 0.45rem; }
-    .help { color: var(--muted); margin: 0 0 0.6rem; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-left-width: 0.45rem;
-      border-radius: 1rem;
-      padding: 0.85rem 0.9rem;
-      margin: 0.55rem 0;
-      box-shadow: var(--shadow);
-    }
-    .overdue-wrap {
-      background: var(--amber-bg);
-      border: 1px solid var(--amber-line);
-      border-radius: 1.1rem;
-      padding: 0.7rem;
-    }
-    .row { display: flex; gap: 0.7rem; align-items: flex-start; }
-    .check { width: 1.3rem; height: 1.3rem; margin-top: 0.2rem; accent-color: var(--teal); }
-    .who { font-weight: 700; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; font-family: "Nunito", ui-rounded, -apple-system, "SF Pro Rounded", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; font-size: 15px; }
+    h1, h2, .serif { font-family: "Fraunces", Georgia, "Times New Roman", serif; letter-spacing: -0.01em; }
+    [hidden] { display: none !important; }
+    button { font: inherit; cursor: pointer; }
+    .top { padding: calc(env(safe-area-inset-top) + 18px) 18px 6px; max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+    .logo { width: 46px; height: 46px; border-radius: 15px; flex: none; background: linear-gradient(140deg, #ffb27a 0%, #f791b3 45%, #9c8cf0 100%); display: grid; place-items: center; color: #fff; font-size: 22px; box-shadow: 0 6px 16px rgba(247,145,179,.35); }
+    .top h1 { font-size: clamp(19px, 5vw, 22px); margin: 0; line-height: 1.1; }
+    .top .date { color: var(--muted); font-size: 14px; font-weight: 600; }
+    .conn { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+    .conn.bad { color: var(--red); background: var(--red-soft); }
+    .conn .pulse { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 5px; vertical-align: 1px; }
+    .filterbar { position: sticky; top: 0; z-index: 20; background: linear-gradient(to bottom, var(--bg) 78%, rgba(251,246,239,0)); padding: 10px 0 14px; }
+    .filterbar .inner { max-width: 1120px; margin: 0 auto; padding: 0 18px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+    .filterbar .inner::-webkit-scrollbar { display: none; }
+    .pchip { flex: none; display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 5px 13px 5px 5px; font-weight: 700; font-size: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.03); transition: all .15s ease; }
+    .pchip.noav { padding-left: 13px; }
+    .pchip[aria-pressed="true"] { border-color: var(--c, var(--accent)); background: var(--c-soft, var(--accent-soft)); box-shadow: 0 0 0 3px var(--c-soft, var(--accent-soft)); }
+    .av { width: 26px; height: 26px; border-radius: 50%; flex: none; display: inline-grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; background: var(--c, #9ca3af); }
+    .av.lg { width: 40px; height: 40px; font-size: 18px; }
+    .av.sm { width: 20px; height: 20px; font-size: 10px; }
+    main { max-width: 1120px; margin: 0 auto; padding: 0 18px calc(env(safe-area-inset-bottom) + 48px); }
+    .sec { margin: 26px 0 0; }
+    .sec-h { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 2px solid var(--accent); }
+    .sec-h h2 { font-size: 23px; margin: 0; }
+    .sec-h .sub { color: var(--muted); font-size: 13px; font-weight: 600; margin-left: auto; text-align: right; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
     .muted { color: var(--muted); }
-    .done-text { text-decoration: line-through; }
-    .badges { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
-    .badge {
-      border-radius: 999px;
-      padding: 0.1rem 0.5rem;
-      background: #efe9dc;
-      font-size: 0.85rem;
+    .empty { color: var(--muted); font-size: 14px; padding: 6px 0; margin: 0; }
+    .loading { color: var(--faint); font-size: 14px; margin: 0; }
+    .loading::after { content: ''; display: inline-block; width: 12px; height: 12px; margin-left: 8px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .banner { background: var(--red-soft); color: var(--red); padding: 10px 14px; border-radius: 14px; margin: 10px 0; font-weight: 600; font-size: 14px; }
+    .hoy { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .weather { background: linear-gradient(150deg, #fff7ea 0%, #ffe9d6 55%, #fde1e8 100%); border: 1px solid #f6dfc8; border-radius: var(--radius); padding: 16px 0 12px; box-shadow: var(--shadow); min-width: 0; overflow: hidden; }
+    .weather > *:not(.wdays) { padding-left: 18px; padding-right: 18px; }
+    .weather .wnow { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+    .weather .wtip { color: var(--ink); font-size: 13px; font-weight: 700; margin-top: 6px; }
+    .weather .wh { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 12px 0 6px; }
+    .weather .wsrc { font-size: 11px; color: var(--faint); margin-top: 4px; }
+    .weather .wicon { font-size: 46px; line-height: 1; }
+    .weather .temp { font-family: "Fraunces", serif; font-size: 44px; font-weight: 700; line-height: 1; }
+    .weather .wdesc { font-weight: 700; }
+    .weather .wmeta { color: var(--muted); font-size: 13px; font-weight: 600; }
+    .weather .wdays { display: flex; gap: 8px; overflow-x: auto; padding: 2px 18px 8px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .weather .wdays::-webkit-scrollbar { display: none; }
+    .wday { flex: none; width: 82px; scroll-snap-align: start; background: rgba(255,255,255,.72); border: 1px solid rgba(246,223,200,.9); border-radius: 18px; padding: 8px 6px; text-align: center; font-size: 12px; font-weight: 700; }
+    .wday .dn { font-weight: 800; font-size: 12.5px; }
+    .wday .dd { color: var(--muted); font-size: 11px; font-weight: 600; }
+    .wday .mm { font-size: 13px; }
+    .wday .mm b { font-size: 14px; }
+    .wday .rr, .wday .ww { color: var(--muted); font-size: 11px; font-weight: 700; margin-top: 1px; white-space: nowrap; }
+    .wday .rr.hi { color: #2563eb; }
+    .wday .e { font-size: 22px; display: block; margin: 3px 0 1px; }
+    .hoy-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .mini h3 { margin: 0 0 8px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .mini h3 .ic { width: 28px; height: 28px; border-radius: 10px; display: inline-grid; place-items: center; font-size: 15px; background: var(--bg2); }
+    .mini h3 .count { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 700; }
+    .row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px dashed var(--line); }
+    .row:first-of-type { border-top: 0; }
+    .row .main { flex: 1; min-width: 0; }
+    .row .t { font-weight: 700; font-size: 14px; }
+    .row .s { color: var(--muted); font-size: 12.5px; }
+    .avs { display: inline-flex; flex: none; }
+    .avs .av { margin-left: -6px; border: 2px solid #fff; }
+    .avs .av:first-child { margin-left: 0; }
+    .kidcounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+    .kidcount { display: flex; align-items: center; gap: 9px; background: var(--bg); border-radius: 16px; padding: 8px 10px; }
+    .kidcount b { font-family: "Fraunces", serif; font-size: 22px; line-height: 1; }
+    .kidcount.has b { color: var(--red); }
+    .kidcount .kl { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 2px 8px; white-space: nowrap; background: var(--bg2); color: var(--muted); }
+    .badge.red { background: var(--red-soft); color: var(--red); }
+    .badge.amber { background: var(--amber-soft); color: var(--amber); }
+    .badge.green { background: var(--accent-soft); color: var(--accent); }
+    .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .sum { padding: 16px 18px; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1px solid transparent; transition: transform .12s, box-shadow .12s, border-color .12s; -webkit-tap-highlight-color: transparent; }
+    .sum:active { transform: scale(.98); }
+    .sum[aria-expanded="true"] { border-color: var(--green, #1f4d3a); box-shadow: 0 0 0 3px rgba(31,77,58,.12), var(--shadow); }
+    .sum .top { display: flex; align-items: flex-start; justify-content: space-between; }
+    .sum .t { font-weight: 800; font-size: 15px; margin-top: 6px; }
+    .sum.next .t { margin-top: 0; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .sum .chev { font-size: 20px; line-height: 1; color: var(--muted); transition: transform .2s; flex: none; }
+    .sum[aria-expanded="true"] .chev { transform: rotate(180deg); }
+    .sumpanel { margin-top: 12px; padding: 16px 18px; animation: sumIn .18s ease-out; }
+    @keyframes sumIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+    .sumpanel h4 { margin: 0 0 8px; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .sumpanel .grp + .grp { margin-top: 14px; }
+    .sumpanel h4 .badge { margin-left: auto; }
+    .sumpanel .more { display: inline-block; margin-top: 10px; font-weight: 700; font-size: 13px; color: var(--green, #1f4d3a); text-decoration: none; }
+    .nev { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px dashed var(--line, #eee); }
+    .nev:last-child { border-bottom: 0; }
+    .nev .bar { width: 5px; align-self: stretch; border-radius: 5px; background: var(--c); flex: none; }
+    .nev .w { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+    .nev .tt { font-weight: 800; }
+    .sum .n { font-family: "Fraunces", serif; font-size: 36px; font-weight: 700; line-height: 1; }
+    .sum .n.red { color: var(--red); }
+    .sum .l { color: var(--muted); font-size: 13.5px; font-weight: 600; margin-top: 4px; }
+    .sum.next { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+    .sum.next .bar { width: 6px; align-self: stretch; border-radius: 6px; background: var(--c, var(--family)); }
+    .sum.next .tt { font-weight: 800; font-size: 16px; }
+    .news .item { display: flex; gap: 10px; padding: 7px 0; font-size: 14.5px; }
+    .news .d { color: var(--muted); white-space: nowrap; font-weight: 600; }
+    .chores { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .pcard { padding: 0; overflow: hidden; }
+    .pcard .ph { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--c-soft, var(--bg2)); }
+    .pcard .ph .nm { font-weight: 800; font-size: 17px; }
+    .pcard .ph .pg { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+    .ring { margin-left: auto; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255,255,255,.85) 0); }
+    .ring span { width: 36px; height: 36px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+    .pcard ul { list-style: none; margin: 0; padding: 4px 12px 10px; }
+    .chore { display: flex; gap: 11px; align-items: center; padding: 9px 4px; border-top: 1px solid var(--line); }
+    .chore:first-child { border-top: 0; }
+    .chk { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2.5px solid var(--c); display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 900; }
+    .chore.done .chk { background: var(--c); }
+    .chore.done .ct { text-decoration: line-through; color: var(--faint); }
+    .chore .ct { font-weight: 700; font-size: 14.5px; }
+    .chore .cm { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .chore.late .chk { border-color: var(--red); }
+    .chore.late .ct { color: var(--red); }
+    .more-btn { background: none; border: 0; color: var(--muted); font-weight: 700; font-size: 13px; padding: 6px 16px 14px; }
+    .calbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .seg { display: inline-flex; background: var(--card); border: 1.5px solid var(--line); border-radius: 999px; padding: 3px; }
+    .seg button { border: 0; background: none; padding: 6px 16px; border-radius: 999px; font-weight: 800; color: var(--ink); }
+    .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 12.5px; font-weight: 600; margin: 0 0 12px; }
+    .legend i { display: inline-block; width: 13px; height: 13px; border-radius: 4px; vertical-align: -2px; margin-right: 5px; }
+    .legend .dash { width: 3px; border-left: 3px dashed #4a84e6; border-radius: 0; }
+    .calcard { padding: 14px; }
+    .calhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .calhead .mt { font-family: "Fraunces", serif; font-size: 20px; font-weight: 700; }
+    .nav { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; font-size: 18px; color: var(--ink); }
+    .dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; font-size: 11.5px; font-weight: 800; color: var(--muted); letter-spacing: .04em; margin-bottom: 5px; }
+    .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+    .cell { min-height: 58px; border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 5px; text-align: left; display: flex; flex-direction: column; gap: 3px; overflow: hidden; color: var(--ink); min-width: 0; }
+    .cell .dn { font-weight: 800; font-size: 13px; }
+    .cell.out { opacity: .45; }
+    .cell.off { background: var(--off); border-color: #eedcbf; }
+    .cell.half { background: var(--half); }
+    .cell.today { border: 2.5px solid var(--accent); }
+    .cell.today .dn { color: var(--accent); }
+    .cell.sel { box-shadow: 0 0 0 3px rgba(31,77,58,.18); }
+    .dots { display: flex; flex-wrap: wrap; gap: 3px; }
+    .dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+    .dots i.due { background: transparent !important; border: 1.5px dashed var(--c); width: 8px; height: 8px; }
+    .pill { display: none; font-size: 11.5px; font-weight: 700; line-height: 1.25; padding: 2px 5px 2px 6px; border-radius: 6px; background: var(--c-soft, #f3f3f3); border-left: 3px solid var(--c, #888); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pill.due { border-left-style: dashed; background: #fff; }
+    .pill.due.red { color: var(--red); }
+    .pill.due.amber { color: var(--amber); }
+    .pill.fade { opacity: .6; }
+    .plus { display: none; font-size: 11px; color: var(--muted); font-weight: 700; }
+    .agenda { margin-top: 14px; }
+    .agenda h3 { font-size: 15px; margin: 0 0 6px; }
+    .ev { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); align-items: flex-start; }
+    .ev:first-of-type { border-top: 0; }
+    .ev .tm { width: 66px; flex: none; font-size: 12.5px; font-weight: 800; color: var(--muted); padding-top: 1px; }
+    .ev .eb { flex: 1; min-width: 0; border-left: 4px solid var(--c, #888); padding-left: 10px; }
+    .ev .eb.due { border-left-style: dashed; }
+    .ev .et { font-weight: 800; font-size: 14.5px; }
+    .ev .ed { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .week { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .wcol { border: 1px solid var(--line); border-radius: 14px; padding: 9px 11px; background: #fff; min-width: 0; }
+    .wcol.off { background: var(--off); }
+    .wcol.half { background: var(--half); }
+    .wcol.today { border: 2.5px solid var(--accent); }
+    .wcol h4 { margin: 0 0 4px; font-size: 13px; }
+    .wcol .pill { display: block; margin-top: 4px; white-space: normal; }
+    .two { display: grid; grid-template-columns: 1fr; gap: 26px; }
+    form.add { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 10px; }
+    form.add .line { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+    form.add .line label { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+    .in { width: 100%; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; font: inherit; background: #fffdf9; color: var(--ink); min-width: 0; }
+    .in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .btn { background: var(--accent); color: #fff; border: 0; border-radius: 14px; padding: 12px 16px; font-weight: 800; white-space: nowrap; }
+    .btn:disabled { opacity: .6; }
+    .status { font-size: 13px; color: var(--accent); min-height: 1.2em; font-weight: 600; }
+    .status.err { color: var(--red); }
+    label.todo { display: flex; gap: 11px; align-items: flex-start; padding: 10px 2px; border-top: 1px solid var(--line); cursor: pointer; position: relative; }
+    label.todo:first-child { border-top: 0; }
+    label.todo input { position: absolute; opacity: 0; pointer-events: none; }
+    label.todo .box { width: 24px; height: 24px; flex: none; border-radius: 8px; border: 2.5px solid var(--c, var(--accent)); display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 13px; margin-top: 1px; }
+    label.todo.done .box { background: var(--c, var(--accent)); }
+    label.todo.done .tx { text-decoration: line-through; color: var(--faint); }
+    label.todo .tx { flex: 1; font-size: 14.5px; font-weight: 600; }
+    label.todo .tx .badge { margin-right: 6px; vertical-align: 1px; }
+    label.todo.red .box { border-color: var(--red); }
+    .mlist + .mlist { margin-top: 16px; }
+    .mlist h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 16px; }
+    .mlist h3 .badge { margin-left: auto; }
+    .grades { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .gkid h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 16px; }
+    .gkid .gsub { color: var(--muted); font-size: 12.5px; font-weight: 600; margin-bottom: 8px; }
+    .g { display: grid; grid-template-columns: minmax(0, 1fr) 76px minmax(54px, auto); gap: 8px; align-items: center; padding: 4px 0; font-size: 13.5px; }
+    .g .bar { height: 7px; border-radius: 7px; background: var(--bg2); overflow: hidden; }
+    .g .bar i { display: block; height: 100%; border-radius: 7px; background: var(--c, var(--accent)); }
+    .g .v { text-align: right; font-weight: 800; max-width: 130px; }
+    .g.low .v, .g.low .s { color: var(--red); }
+    .g.low .bar i { background: var(--red); }
+    .note { color: var(--muted); font-size: 13px; margin-top: 8px; }
+    #sec-setup form { display: grid; gap: 10px; }
+    #sec-setup label { display: grid; gap: 4px; font-weight: 700; font-size: 14px; }
+    .foot { text-align: center; color: var(--faint); font-size: 12px; margin-top: 30px; }
+    @media (min-width: 720px) {
+      .summary { grid-template-columns: 1fr 1fr 1.4fr; }
+      .sum.next { grid-column: auto; }
+      .hoy-grid { grid-template-columns: 1fr 1fr; }
+      .chores { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+      .two { grid-template-columns: 1.1fr 1fr; align-items: start; gap: 18px; }
+      .grades { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+      .cell { min-height: 96px; }
+      .cell .pill, .cell .plus { display: block; }
+      .cell .dots { display: none; }
+      .week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+      .wcol { min-height: 160px; }
     }
-    .badge.warn { background: var(--amber-bg); color: var(--amber-ink); }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.55rem; }
-    .filters { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-    form.stack { display: grid; gap: 0.45rem; margin-top: 0.6rem; }
-    label span { display: block; font-weight: 650; margin-bottom: 0.15rem; }
-    input, select, textarea {
-      width: 100%;
-      border: 1px solid var(--line);
-      border-radius: 0.8rem;
-      background: #fff;
-      padding: 0.65rem 0.7rem;
-      min-height: 2.75rem;
-    }
-    textarea { min-height: 5rem; }
-    .empty {
-      border: 1px dashed var(--line);
-      border-radius: 1rem;
-      padding: 0.9rem;
-      color: var(--muted);
-    }
-    .kids { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .kid {
-      display: flex;
-      gap: 0.4rem;
-      align-items: center;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      padding: 0.3rem 0.7rem;
-    }
-    .dot { width: 0.8rem; height: 0.8rem; border-radius: 99px; }
-    .flat { list-style: none; padding: 0; margin: 0; }
-    .flat li {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 1rem;
-      padding: 0.75rem 0.9rem;
-      margin: 0.45rem 0;
-    }
-    .footer { color: var(--muted); margin-top: 1.5rem; }
+    @media (min-width: 1000px) {
+      .hoy { grid-template-columns: 360px 1fr; align-items: start; }
+      .weather .wdays { flex-wrap: wrap; overflow: visible; gap: 6px; }
+      .weather .wday { width: calc(25% - 4.5px); padding: 7px 3px; }
+      .wday .dn { font-size: 11.5px; }
+      }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div id="app">Cargando el centro…</div>
+  <div class="top">
+    <div class="logo">🏡</div>
+    <div>
+      <h1>Parent Control Center</h1>
+      <div class="date" id="fecha">Cargando…</div>
+    </div>
+    <div class="conn" id="conn"><span class="pulse"></span>Skylight</div>
   </div>
+  <div class="filterbar"><div class="inner" id="filters"></div></div>
+  <main id="app">
+    <section id="sec-setup" class="sec card" hidden>
+      <h2 style="margin:0 0 6px">Conectar Skylight</h2>
+      <p class="note">Solo el dueño de la página puede guardar estas credenciales. La contraseña queda en las propiedades del script y no se vuelve a mostrar.</p>
+      <form id="setup-form">
+        <label>Correo de Skylight <input class="in" type="email" name="email" autocomplete="username" required></label>
+        <label>Contraseña <input class="in" type="password" name="password" autocomplete="current-password" required></label>
+        <button class="btn" type="submit">Guardar y conectar</button>
+        <div class="status" id="setup-status"></div>
+      </form>
+    </section>
+    <div id="banners"></div>
+    <section class="sec">
+      <div class="sec-h"><h2>Hoy</h2><span class="sub" id="hoy-sub"></span></div>
+      <div class="hoy">
+        <div class="weather" id="weather"><span class="loading">Clima</span></div>
+        <div class="hoy-grid">
+          <div class="card mini" id="hoy-llevar"><h3><span class="ic">🎒</span>Qué llevar</h3><p class="loading">Revisando</p></div>
+          <div class="card mini" id="hoy-vence"><h3><span class="ic">⏰</span>Vence en 3 días</h3><p class="loading">Revisando</p></div>
+          <div class="card mini" id="hoy-choques"><h3><span class="ic">⚠️</span>Choques de horario</h3><p class="loading">Revisando</p></div>
+          <div class="card mini" id="hoy-missing"><h3><span class="ic">📚</span>Missing Work por niño</h3><p class="loading">Revisando</p></div>
+        </div>
+      </div>
+    </section>
+    <section class="sec">
+      <div class="summary">
+        <button type="button" class="card sum" data-sum="todos" aria-expanded="false" aria-controls="sum-panel"><div class="top"><div class="n" id="sum-todos">–</div><span class="chev">⌄</span></div><div class="t">Pendientes abiertos</div><div class="l">To-Dos sin cerrar · toca para ver</div></button>
+        <button type="button" class="card sum" data-sum="missing" aria-expanded="false" aria-controls="sum-panel"><div class="top"><div class="n red" id="sum-missing">–</div><span class="chev">⌄</span></div><div class="t">Trabajos faltantes</div><div class="l">Missing Work de los niños · toca para ver</div></button>
+        <button type="button" class="card sum next" data-sum="next" aria-expanded="false" aria-controls="sum-panel"><div class="bar" id="sum-next-bar"></div><div id="sum-next" style="flex:1;min-width:0"><div class="t">Próximo evento</div><div class="tt">Cargando…</div></div><span class="chev">⌄</span></button>
+      </div>
+      <div class="card sumpanel" id="sum-panel" hidden></div>
+
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>Qué hay de nuevo</h2></div>
+      <div class="card news" id="sec-news"><p class="loading">Cargando</p></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>Quehaceres</h2><span class="sub">Hoy · se marcan en Skylight</span></div>
+      <div class="chores" id="sec-chores"><div class="card"><p class="loading">Cargando quehaceres</p></div></div>
+    </section>
+    <section class="sec" id="sec-cal">
+      <div class="sec-h"><h2>Calendario</h2></div>
+      <div class="calbar">
+        <div class="seg" id="calview">
+          <button type="button" data-view="week" aria-pressed="false">Semana</button>
+          <button type="button" data-view="month" aria-pressed="true">Mes</button>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--off)"></i>Sin clases</span>
+        <span><i style="background:var(--half);border:1px solid #eedcbf"></i>Medio día / salida temprano</span>
+        <span><i class="dash"></i>punteado ★ = fecha de entrega</span>
+        <span>⚠️ <b style="color:var(--amber)">por confirmar</b></span>
+      </div>
+      <div class="card calcard">
+        <div class="calhead">
+          <button class="nav" type="button" id="cal-prev" aria-label="Anterior">←</button>
+          <div class="mt" id="cal-title">…</div>
+          <button class="nav" type="button" id="cal-next" aria-label="Siguiente">→</button>
+        </div>
+        <div id="cal-body"><p class="loading">Cargando calendario</p></div>
+        <div class="agenda" id="cal-agenda"></div>
+      </div>
+    </section>
+    <section class="sec">
+      <div class="two">
+        <div>
+          <div class="sec-h"><h2>Pendientes</h2><span class="sub">To-Do List de Skylight</span></div>
+          <div class="card" id="sec-todos"><p class="loading">Cargando pendientes</p></div>
+        </div>
+        <div>
+          <div class="sec-h"><h2>Missing Work</h2></div>
+          <div class="card" id="sec-missing"><p class="loading">Cargando</p></div>
+        </div>
+      </div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>Calificaciones</h2><span class="sub" id="grades-sub"></span></div>
+      <div class="grades" id="sec-grades"><div class="card"><p class="loading">Cargando el bloque escolar</p></div></div>
+    </section>
+    <div class="foot">Parent Control Center · datos en vivo de Skylight y de la hoja escolar · <span id="ver">página v23 · servidor v23</span></div>
+  </main>
   <script>
-    var I18N = {
-      es: {
-        title: 'Centro familiar',
-        loading: 'Cargando el centro…',
-        demo: 'Esto es un ejemplo con marcadores, no la hoja de tu familia. Sirve para ver cómo se usa. Los puntos están encendidos solo en el ejemplo.',
-        noKey: 'Antes de compartir la página, pon una clave o la lista de cuentas de la familia. La guía de la carpeta apps-script explica cómo.',
-        native: 'Hay una fecha guardada como fecha de hoja, no como texto. Reescríbela, por ejemplo 12 ene. Si no, puede mostrarse un día antes.',
-        overdue: 'Atrasado',
-        overdueHelp: 'Sigue abierto y la fecha ya pasó. No se repite abajo.',
-        forYou: 'Para ustedes',
-        forYouHelp: 'Lo que alguien de la casa tiene que hacer.',
-        addAction: 'Agregar una acción',
-        missing: 'Trabajo faltante de los niños',
-        missingHelp: 'Lo más antiguo va primero.',
-        oldest: 'El más antiguo',
-        calendar: 'Calendario',
-        calendarHelp: 'La pregunta de preparación va en el evento.',
-        all: 'Todos',
-        family: 'Familia',
-        whatsNew: 'Qué hay de nuevo',
-        whatsHelp: 'Lista del último refresco. Sin casillas.',
-        chores: 'Quehaceres',
-        choresHelp: 'Marcar hecho no lo borra el refresco de la mañana.',
-        rewards: 'Recompensas',
-        rewardsHelp: 'Un adulto confirma el canje. Nadie lo cobra solo.',
-        points: 'puntos',
-        worth: 'Vale',
-        recordPoints: 'Anotar puntos',
-        redeem: 'Pedir canje',
-        confirm: 'Confirmar canje',
-        pending: 'Pendiente de un adulto',
-        confirmed: 'Confirmado',
-        safety: 'Seguridad',
-        safetyOff: 'La ubicación en vivo está apagada. Aquí se ven planes, contactos y check-in. No hay mapa.',
-        safetyOn: 'La familia activó la ubicación en la app que ya usa. Esta página no muestra un mapa ni inventa una llegada.',
-        arrived: 'Ya llegué',
-        pickedUp: 'Ya me recogieron',
-        kids: 'Niños',
-        notOnRecord: 'no consta en el expediente',
-        unconfirmed: 'Sin confirmar',
-        inferred: 'Inferido',
-        overdueBadge: 'Atrasado',
-        done: 'Hecho',
-        edit: 'Editar',
-        remove: 'Borrar',
-        forget: 'Quitar y no restaurar',
-        forgetAsk: 'Se quita de la página y la mañana no lo vuelve a poner. El correo original, si existe, se queda en la bandeja.',
-        save: 'Guardar',
-        cancel: 'Cancelar',
-        due: 'Entrega',
-        who: 'Quién',
-        what: 'Qué hay que hacer',
-        notes: 'Notas',
-        chore: 'Quehacer',
-        recurrence: 'Recurrencia',
-        none: 'ninguna',
-        daily: 'diaria',
-        weekly: 'semanal',
-        addChore: 'Agregar un quehacer',
-        emptyOverdue: 'Nada atrasado.',
-        emptyActions: 'No hay pendientes abiertos.',
-        emptyMissing: 'No hay trabajo faltante en la hoja.',
-        emptyCalendar: 'Nada en este filtro.',
-        emptyNews: 'Todavía no hay cambios de esta mañana.',
-        emptyChores: 'No hay quehaceres en esta lista.',
-        emptySafety: 'Todavía no hay planes ni contactos.',
-        dueHint: '12 ene, un día, o Pronto',
-        projection: 'También en el calendario',
-        expired: 'El enlace del informe caducó. Se conservan las cifras guardadas.',
-        report: 'Informe',
-        balance: 'Saldo',
-        checkin: 'Check-in voluntario',
-        footer: 'Hecho para verse en casa, juntos. La ubicación en vivo no vive en esta página.',
-        reach: 'No pude hablar con la hoja.',
-        demoNote: 'Vista de ejemplo: el cambio se queda en esta pantalla.',
-        other: 'Otra persona',
-        prep: 'Detalle'
-      },
-      en: {
-        title: 'Family hub',
-        loading: 'Loading the hub…',
-        demo: 'This is a placeholder example, not your family sheet. Points are on only in the example.',
-        noKey: 'Before you share the page, set a key or the family account list. The apps-script guide explains how.',
-        native: 'A date was stored as a spreadsheet date instead of plain text. Rewrite it, for example Jan 12. Otherwise it can show one day early.',
-        overdue: 'Overdue',
-        overdueHelp: 'Still open, and the date has passed. It is not repeated below.',
-        forYou: 'For you',
-        forYouHelp: 'Something someone at home needs to do.',
-        addAction: 'Add an action',
-        missing: 'Kids missing work',
-        missingHelp: 'The oldest comes first.',
-        oldest: 'Oldest',
-        calendar: 'Calendar',
-        calendarHelp: 'The prep question lives on the event.',
-        all: 'All',
-        family: 'Family',
-        whatsNew: "What's new",
-        whatsHelp: 'The latest refresh. No checkboxes.',
-        chores: 'Chores',
-        choresHelp: 'The morning refresh will not clear a checkbox.',
-        rewards: 'Rewards',
-        rewardsHelp: 'An adult confirms a redemption. Nobody cashes it alone.',
-        points: 'points',
-        worth: 'Worth',
-        recordPoints: 'Record points',
-        redeem: 'Request redemption',
-        confirm: 'Confirm redemption',
-        pending: 'Waiting for an adult',
-        confirmed: 'Confirmed',
-        safety: 'Safety',
-        safetyOff: 'Live location is off. This section is plans, contacts, and check-in. There is no map.',
-        safetyOn: 'The family turned location on in the app they already use. This page does not show a map or invent an arrival.',
-        arrived: 'I arrived',
-        pickedUp: 'I was picked up',
-        kids: 'Kids',
-        notOnRecord: 'not on record',
-        unconfirmed: 'Unconfirmed',
-        inferred: 'Inferred',
-        overdueBadge: 'Overdue',
-        done: 'Done',
-        edit: 'Edit',
-        remove: 'Delete',
-        forget: 'Remove and do not restore',
-        forgetAsk: 'It leaves the page, and the morning refresh will not put it back. The original email, if any, stays in the inbox.',
-        save: 'Save',
-        cancel: 'Cancel',
-        due: 'Due',
-        who: 'Who',
-        what: 'What to do',
-        notes: 'Notes',
-        chore: 'Chore',
-        recurrence: 'Repeat',
-        none: 'none',
-        daily: 'daily',
-        weekly: 'weekly',
-        addChore: 'Add a chore',
-        emptyOverdue: 'Nothing overdue.',
-        emptyActions: 'No open to-dos.',
-        emptyMissing: 'No missing work on the sheet.',
-        emptyCalendar: 'Nothing in this filter.',
-        emptyNews: 'No changes from this morning yet.',
-        emptyChores: 'No chores on this list.',
-        emptySafety: 'No plans or contacts yet.',
-        dueHint: 'Jan 12, a weekday, or Soon',
-        projection: 'Also on the calendar',
-        expired: 'The report link expired. The saved figures stay.',
-        report: 'Report',
-        balance: 'Balance',
-        checkin: 'Voluntary check-in',
-        footer: 'Made to be seen at home, together. Live location does not live on this page.',
-        reach: 'I could not reach the sheet.',
-        demoNote: 'Example view: the change stays on this screen.',
-        other: 'Someone else',
-        prep: 'Detail'
+    var SETUP = __PCC_SETUP_JSON__;
+    var LOAD_TIMEOUT_MS = 25000;
+    var TODAY = (SETUP && SETUP.today) || ymdOf(new Date());
+    var PAGE_VERSION = 'v23';
+    var SKY = null, SCHOOL = null, WEATHER = null;
+    var BOOT = (SETUP && SETUP.boot) || {};
+    /* La persona de un quehacer: primero por su id de Skylight (personId), luego por el nombre. */
+    function choreKey(c) {
+      var ps = (SKY && SKY.people) || [];
+      for (var i = 0; i < ps.length; i++) if (c.personId && String(ps[i].id) === String(c.personId)) return { k: keyOf(ps[i].label), p: ps[i] };
+      return { k: keyOf(c.person || 'Sin asignar'), p: null };
+    }
+    function showVersion(res) {
+      var v = $('ver'); if (!v) return;
+      var sv = res && res.serverVersion;
+      v.textContent = 'página ' + PAGE_VERSION + ' · servidor ' + (sv || '¿viejo?');
+      if (sv && sv !== PAGE_VERSION) try { console.warn('[PCC] versiones distintas: página ' + PAGE_VERSION + ', servidor ' + sv); } catch (e) {}
+    }
+    var FILTER = 'all';
+    var EVENTS = {};
+    var LOADED = [];
+    var CAL = { view: 'month', month: TODAY.substring(0, 7), sel: TODAY };
+    var SHOW_ALL = {};
+    var MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    var MON3 = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    var DOW = ['dom','lun','mar','mié','jue','vie','sáb'];
+
+    function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function $(id) { return document.getElementById(id); }
+    function setHtml(id, html) { var n = $(id); if (n) n.innerHTML = html; }
+    function each(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function ymdOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function dOf(ymd) { var p = String(ymd).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+    function addDays(ymd, n) { var d = dOf(ymd); d.setDate(d.getDate() + n); return ymdOf(d); }
+    function diffDays(a, b) { return Math.round((dOf(b) - dOf(a)) / 86400000); }
+    function shortDay(ymd) { var d = dOf(ymd); return DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON3[d.getMonth()]; }
+    function longDay(ymd) { var d = dOf(ymd); return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()] + ' ' + d.getDate() + ' de ' + MONTHS[d.getMonth()]; }
+    function hour12(hhmm) { if (!hhmm) return ''; var p = hhmm.split(':'); var h = +p[0]; var ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + (p[1] && p[1] !== '00' ? ':' + p[1] : '') + ' ' + ap; }
+    function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
+    function keyOf(label) { return norm(label).split(/[\s(—\-]+/)[0]; }
+    function soft(hex, a) {
+      var h = String(hex || '#999999').replace('#', '');
+      if (h.length === 3) h = h.split('').map(function (c) { return c + c; }).join('');
+      var r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+      return 'rgba(' + r + ',' + g + ',' + b + ',' + (a || 0.14) + ')';
+    }
+    function showBanner(msg, replace, retry) {
+      var b = $('banners'); if (!b) return;
+      var h = '<div class="banner">' + esc(msg) + (retry ? ' <button type="button" class="btn" style="padding:6px 12px;margin-left:8px;font-size:13px" data-retry="1">Reintentar</button>' : '') + '</div>';
+      b.innerHTML = replace ? h : b.innerHTML + h;
+      each('[data-retry]', function (x) { x.addEventListener('click', function () { b.innerHTML = ''; loadSkylight(true); }); });
+    }
+    /* Llama al servidor con tiempo límite. Si acceptLate es true y la respuesta llega después del límite, igual se usa. */
+    function callServer(fnName, args, onOk, onErr, timeoutMs, acceptLate) {
+      var done = false, timedOut = false, t0 = Date.now();
+      var timer = setTimeout(function () {
+        if (done) return;
+        timedOut = true;
+        try { console.warn('[PCC] ' + fnName + ' sin respuesta tras ' + (timeoutMs || LOAD_TIMEOUT_MS) + ' ms'); } catch (e) {}
+        try { onErr('Tardó demasiado. Revisa la conexión e inténtalo de nuevo.', true); } catch (e2) { try { console.error('[PCC] onErr ' + fnName, e2); } catch (e3) {} }
+      }, timeoutMs || LOAD_TIMEOUT_MS);
+      function run(cb, v, isOk) {
+        if (done) return;
+        if (timedOut && !(isOk && acceptLate)) return;
+        done = true; clearTimeout(timer);
+        try { console.log('[PCC] ' + fnName + (isOk ? ' ok ' : ' error ') + (Date.now() - t0) + ' ms'); } catch (e) {}
+        try { cb(v); } catch (err) { try { console.error('[PCC] error al mostrar ' + fnName, err); } catch (e4) {} showBanner('Algo falló al mostrar ' + fnName + '.', false); }
       }
-    };
-
-    var hub = null;
-    var ui = { lang: 'es', langSet: false, filter: 'todos', showAction: false, showChore: false, editing: '', notice: '' };
-
-    function t(key) {
-      var pack = I18N[ui.lang] || I18N.es;
-      return pack[key] || I18N.es[key] || key;
+      try {
+        var runner = google.script.run
+          .withSuccessHandler(function (res) { run(onOk, res, true); })
+          .withFailureHandler(function (err) { run(onErr, (err && err.message) ? String(err.message) : 'No se pudo hablar con el servidor.', false); });
+        runner[fnName].apply(runner, args || []);
+      } catch (e) { run(onErr, 'No se pudo hablar con el servidor.', false); }
     }
-
-    function esc(value) {
-      return String(value == null ? '' : value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function isLocalDemo() {
-      return typeof google === 'undefined' || !google.script || !google.script.run;
-    }
-
-    function safeHex(value, fallback) {
-      return /^#[0-9A-Fa-f]{6}$/.test(String(value || '')) ? String(value) : fallback;
-    }
-
-    function norm(value) {
-      return String(value || '').toLowerCase();
-    }
-
-    function colorFor(who) {
-      var name = norm(who);
-      if (name === 'familia' || name === 'family') return safeHex(hub.config.familyColor, '#0D9488');
-      var kids = hub.kids || [];
-      for (var i = 0; i < kids.length; i++) {
-        if (norm(kids[i].name) === name) return safeHex(kids[i].color, '#3B82F6');
+    /* Igual que callServer, pero si el primer intento tarda o falla, lo intenta otra vez en silencio
+       (con más tiempo). Gana la primera respuesta buena, aunque sea la del primer intento que llegó tarde. */
+    function callServerRetry(fnName, args, onOk, onErr, timeouts) {
+      var settled = false, tries = 0, t = timeouts || [30000, 45000];
+      function ok(v) { if (settled) return; settled = true; onOk(v); }
+      function attempt() {
+        var n = tries++;
+        callServer(fnName, args, ok, function (msg, isTimeout) {
+          if (settled) return;
+          if (n === 0) { try { console.warn('[PCC] ' + fnName + ' reintento (' + (isTimeout ? 'tardó' : 'falló') + ')'); } catch (e) {} setTimeout(attempt, isTimeout ? 0 : 1500); return; }
+          settled = true; onErr(msg, isTimeout);
+        }, t[Math.min(n, t.length - 1)], true);
       }
-      return '#78716c';
+      attempt();
+    }
+    function safe(id, fn, fallback) { try { fn(); } catch (e) { if (id) setHtml(id, '<p class="empty">' + esc(fallback || 'No se pudo mostrar esta sección.') + '</p>'); } }
+
+    /* ---------- personas y filtro global ---------- */
+    function people() { return (SKY && SKY.people) || []; }
+    function personByKey(k) { var ps = people(); for (var i = 0; i < ps.length; i++) if (keyOf(ps[i].label) === k) return ps[i]; return null; }
+    function colorOfKey(k) { if (k === 'family') return '#0d9488'; var p = personByKey(k); return p ? p.color : '#9ca3af'; }
+    function avatar(k, size) {
+      var p = personByKey(k), label = p ? p.label : (k === 'family' ? 'Familia' : k);
+      return '<span class="av' + (size ? ' ' + size : '') + '" style="--c:' + esc(colorOfKey(k)) + '" title="' + esc(label) + '">' + esc(k === 'family' ? '★' : String(label || '?').charAt(0).toUpperCase()) + '</span>';
+    }
+    function avatars(keys) { if (!keys || !keys.length) keys = ['family']; return '<span class="avs">' + keys.slice(0, 4).map(function (k) { return avatar(k, 'sm'); }).join('') + '</span>'; }
+    function nameKeysInText(text) {
+      var t = ' ' + norm(text).replace(/[^a-z0-9ñ]+/g, ' ') + ' ', out = [];
+      people().forEach(function (p) { var k = keyOf(p.label); if (k && t.indexOf(' ' + k + ' ') >= 0 && out.indexOf(k) === -1) out.push(k); });
+      return out;
+    }
+    function passes(keys, isFamily) {
+      if (FILTER === 'all') return true;
+      if (FILTER === 'family') return !!isFamily || !keys.length;
+      return keys.indexOf(FILTER) >= 0;
+    }
+    function renderFilters() {
+      var html = '<button type="button" class="pchip noav" data-f="all" aria-pressed="' + (FILTER === 'all') + '">Todos</button>';
+      html += '<button type="button" class="pchip" data-f="family" style="--c:#0d9488;--c-soft:' + soft('#0d9488') + '" aria-pressed="' + (FILTER === 'family') + '">' + avatar('family') + 'Familia</button>';
+      people().forEach(function (p) {
+        var k = keyOf(p.label);
+        html += '<button type="button" class="pchip" data-f="' + esc(k) + '" style="--c:' + esc(p.color) + ';--c-soft:' + soft(p.color) + '" aria-pressed="' + (FILTER === k) + '">' + avatar(k) + esc(p.label) + '</button>';
+      });
+      setHtml('filters', html);
+      each('[data-f]', function (b) { b.addEventListener('click', function () { FILTER = b.getAttribute('data-f'); renderAll(); }); });
     }
 
-    function model() {
-      if (!hub.actionsRaw) return hub;
-      var overdueActions = [];
-      var actions = [];
-      hub.actionsRaw.forEach(function (row) {
-        if (row.done || !row.duePast) actions.push(row);
-        else overdueActions.push(row);
+    /* ---------- eventos ---------- */
+    function evKeys(ev) {
+      var keys = [], fam = false, kids = 0;
+      (ev.people || []).forEach(function (p) {
+        if (/family|familia|birthdays|cumple/i.test(p.label)) { fam = true; return; }
+        var k = keyOf(p.label);
+        if (keys.indexOf(k) === -1) keys.push(k);
+        var pp = personByKey(k); if (pp && pp.kid) kids++;
       });
-      var overdueChores = [];
-      var chores = [];
-      (hub.choresRaw || []).forEach(function (row) {
-        if (row.done || !row.duePast) chores.push(row);
-        else overdueChores.push(row);
+      if (!keys.length || kids >= 4) fam = true;
+      return { keys: keys, family: fam };
+    }
+    function evDays(ev) {
+      if (ev._days) return ev._days;
+      var s = String(ev.startLocal || ev.startsAt || ''), e = String(ev.endLocal || ev.endsAt || '');
+      var sd = s.substring(0, 10), ed = e.substring(0, 10) || sd, last;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(sd)) return (ev._days = []);
+      if (ev.allDay) last = ed > sd ? addDays(ed, -1) : sd;
+      else last = (ed > sd && e.substring(11, 16) === '00:00') ? addDays(ed, -1) : (ed < sd ? sd : ed);
+      var out = [], d = sd, n = 0;
+      while (d <= last && n < 40) { out.push(d); d = addDays(d, 1); n++; }
+      return (ev._days = out);
+    }
+    function evTime(ev) { return ev.allDay ? '' : String(ev.startLocal || '').substring(11, 16); }
+    function evColor(ev) { var k = evKeys(ev); if (k.family && k.keys.length !== 1) return '#0d9488'; return colorOfKey(k.keys[0] || 'family'); }
+    function needsCheck(ev) { return /por confirmar|sin confirmar|tbd|approximate|aproximad|needs checking|\?/i.test((ev.title || '') + ' ' + (ev.description || '')); }
+    var OFF_RE = /no school|sin clases|no hay clases|break\b|vacaciones/i, HALF_RE = /half day|early release|medio d[ií]a|salida temprano/i;
+    function schoolKind(ymd) {
+      var k = '';
+      ((SCHOOL && SCHOOL.school && SCHOOL.school.schoolDays) || []).forEach(function (s) { if (s.date === ymd) k = (k === 'off' || s.kind === 'off') ? 'off' : 'half'; });
+      Object.keys(EVENTS).forEach(function (id) {
+        var ev = EVENTS[id];
+        if (!ev.allDay || evDays(ev).indexOf(ymd) === -1) return;
+        if (OFF_RE.test(ev.title)) k = 'off'; else if (!k && HALF_RE.test(ev.title)) k = 'half';
       });
-      return Object.assign({}, hub, {
-        overdueActions: overdueActions,
-        actions: actions,
-        overdueChores: overdueChores,
-        chores: chores
+      return k;
+    }
+    function mergeEvents(list, from, to) { (list || []).forEach(function (ev) { EVENTS[ev.id] = ev; }); if (from && to) LOADED.push({ from: from, to: to }); }
+    function isLoaded(from, to) { return LOADED.some(function (r) { return r.from <= from && r.to >= to; }); }
+
+    /* ---------- To-Dos y Missing Work con fecha ("📅 3 dic · …") ---------- */
+    function dueState(ymd) { if (!ymd) return ''; var d = diffDays(TODAY, ymd); return d < 0 ? 'red' : (d <= 3 ? 'amber' : ''); }
+    function dueBadge(ymd) {
+      if (!ymd) return '';
+      var d = diffDays(TODAY, ymd), txt = d < 0 ? 'Atrasado · ' + shortDay(ymd) : d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : shortDay(ymd);
+      return '<span class="badge ' + dueState(ymd) + '">📅 ' + esc(txt) + '</span>';
+    }
+    function allTodos() { return (SKY && SKY.todos) || []; }
+    function missingLists() { return (SKY && SKY.missingLists) || []; }
+    function dueItems() {
+      var out = [];
+      allTodos().forEach(function (it) { if (!it.done && it.dueYmd) out.push({ kind: 'todo', ymd: it.dueYmd, text: it.text || it.label, keys: nameKeysInText(it.label), it: it }); });
+      missingLists().forEach(function (l) {
+        var k = keyOf(l.kid);
+        (l.items || []).forEach(function (it) { if (!it.done && it.dueYmd) out.push({ kind: 'missing', ymd: it.dueYmd, text: it.text || it.label, keys: [k], it: it }); });
       });
+      return out;
+    }
+    function itemPasses(it) { var keys = nameKeysInText(it.label); return passes(keys, !keys.length); }
+
+    /* ---------- HOY ---------- */
+    var WMO = { 0: ['☀️', 'Despejado'], 1: ['🌤️', 'Casi despejado'], 2: ['⛅', 'Parcialmente nublado'], 3: ['☁️', 'Nublado'], 45: ['🌫️', 'Niebla'], 48: ['🌫️', 'Niebla'],
+      51: ['🌦️', 'Llovizna'], 53: ['🌦️', 'Llovizna'], 55: ['🌧️', 'Llovizna fuerte'], 61: ['🌧️', 'Lluvia ligera'], 63: ['🌧️', 'Lluvia'], 65: ['🌧️', 'Lluvia fuerte'],
+      66: ['🌧️', 'Lluvia helada'], 67: ['🌧️', 'Lluvia helada'], 71: ['🌨️', 'Nieve'], 73: ['🌨️', 'Nieve'], 75: ['❄️', 'Nieve fuerte'], 80: ['🌦️', 'Chubascos'], 81: ['🌧️', 'Chubascos'], 82: ['⛈️', 'Chubascos fuertes'],
+      95: ['⛈️', 'Tormenta'], 96: ['⛈️', 'Tormenta con granizo'], 99: ['⛈️', 'Tormenta con granizo'] };
+    function wmo(c) { return WMO[c] || ['🌡️', 'Clima']; }
+    var DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+    function renderWeather() {
+      if (!WEATHER) return;
+      if (!WEATHER.ok) { setHtml('weather', '<span class="muted">' + esc(WEATHER.error || 'No se pudo leer el clima.') + '</span>'); return; }
+      var n = WEATHER.now || {}, days = WEATHER.days || [], d0 = days[0] || {}, w = wmo(n.code), tip = '';
+      if ((d0.rain || 0) >= 40) tip = '☔ Lleven paraguas o impermeable (' + d0.rain + '% de lluvia)';
+      else if (d0.min !== undefined && d0.min <= 7) tip = '🧥 Mañana fría (' + d0.min + '°C): suéter o chamarra';
+      else if (d0.max >= 32) tip = '💧 Calor (' + d0.max + '°C): agua extra y gorra';
+      else if ((n.wind || 0) >= 35) tip = '💨 Mucho viento hoy';
+      var html = '<div class="wnow"><div class="wicon">' + w[0] + '</div><div><div class="temp">' + esc(n.temp) + '°C</div>' +
+        '<div class="wdesc">' + esc(w[1]) + ' · se siente ' + esc(n.feels) + '°</div></div></div>' +
+        '<div class="wmeta">' + esc(WEATHER.place || (SETUP && SETUP.weatherPlace) || 'tu zona') + (WEATHER.stale ? ' (último dato guardado)' : '') + ' · Máx ' + esc(d0.max) + '° · Mín ' + esc(d0.min) + '° · Lluvia ' + esc(d0.rain || 0) + '%</div>' +
+        '<div class="wmeta">💨 Viento ' + esc(n.wind) + ' km/h' + (n.windDir ? ' del ' + esc(n.windDir) : '') + '</div>' +
+        (tip ? '<div class="wtip">' + esc(tip) + '</div>' : '') +
+        '<div class="wh">Próximos 7 días</div><div class="wdays">';
+      days.slice(1, 8).forEach(function (d, i) {
+        var x = wmo(d.code), dd = dOf(d.date);
+        html += '<div class="wday"><div class="dn">' + esc(i === 0 ? 'Mañana' : DIAS[dd.getDay()]) + '</div><div class="dd">' + dd.getDate() + ' ' + MON3[dd.getMonth()] + '</div>' +
+          '<span class="e">' + x[0] + '</span><div class="mm"><b>' + esc(d.max) + '°</b> / ' + esc(d.min) + '°</div>' +
+          '<div class="rr' + ((d.rain || 0) >= 40 ? ' hi' : '') + '">💧 ' + esc(d.rain || 0) + '%</div>' +
+          '<div class="ww">💨 ' + esc(d.wind || 0) + (d.windDir ? ' ' + esc(d.windDir) : '') + '</div></div>';
+      });
+      setHtml('weather', html + '</div><div class="wsrc">km/h · fuente: ' + esc(WEATHER.source || '') + '</div>');
+    }
+    var BRING_RULES = [
+      [/f[uú]tbol|soccer/i, 'Ropa deportiva, tenis y agua'],
+      [/viol[ií]n/i, 'Violín y partituras'],
+      [/chelo|cello/i, 'Chelo y partituras'],
+      [/piano/i, 'Libros de piano'],
+      [/concert|concierto|program|recital|m[uú]sica especial/i, 'Ropa de concierto (ver indicaciones)'],
+      [/bible game|abg|bible bowl|pbe/i, 'Biblia y tarjetas de estudio'],
+      [/excursi[oó]n|field trip/i, 'Permiso firmado, lonche y agua']
+    ];
+    var BRING_RE = /ropa|vestido|camisa|pantal|zapatos|uniforme|disfraz|traer|llevar|bring|wear|attire|dinero|money|\$|permiso|permission|formulario|libro|book|lunch|lonche|snack|regalo|juguete|toy|donar/i;
+    function bringList() {
+      var tomorrow = addDays(TODAY, 1), out = [];
+      Object.keys(EVENTS).forEach(function (id) {
+        var ev = EVENTS[id], days = evDays(ev);
+        var day = days.indexOf(TODAY) >= 0 ? TODAY : (days.indexOf(tomorrow) >= 0 ? tomorrow : '');
+        if (!day) return;
+        var k = evKeys(ev); if (!passes(k.keys, k.family)) return;
+        var what = '';
+        BRING_RULES.forEach(function (r) { if (!what && r[0].test(ev.title)) what = r[1]; });
+        if (ev.description && BRING_RE.test(ev.description)) what = ev.description.length > 110 ? ev.description.substring(0, 108) + '…' : ev.description;
+        if (!what) return;
+        out.push({ day: day, time: evTime(ev), title: ev.title, what: what, keys: k.keys });
+      });
+      dueItems().forEach(function (d) {
+        if (d.kind !== 'todo') return;
+        var dd = diffDays(TODAY, d.ymd);
+        if (dd < 0 || dd > 5 || !BRING_RE.test(d.text) || !passes(d.keys, !d.keys.length)) return;
+        var i = d.text.indexOf(':');
+        out.push({ day: d.ymd, time: '', title: i > 0 ? d.text.substring(i + 1).trim() : 'Pendiente', what: i > 0 ? d.text.substring(0, i) : d.text, keys: d.keys });
+      });
+      out.sort(function (a, b) { return (a.day + a.time).localeCompare(b.day + b.time); });
+      return out;
+    }
+    function conflicts() {
+      var end = addDays(TODAY, 7), list = [], out = [];
+      Object.keys(EVENTS).forEach(function (id) {
+        var ev = EVENTS[id];
+        if (ev.allDay) return;
+        var s = String(ev.startLocal || ''), e = String(ev.endLocal || '');
+        if (!e || s.substring(0, 10) < TODAY || s.substring(0, 10) > end) return;
+        list.push({ ev: ev, s: s, e: e, k: evKeys(ev) });
+      });
+      list.sort(function (a, b) { return a.s.localeCompare(b.s); });
+      for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
+        var a = list[i], b = list[j];
+        if (b.s >= a.e) break;
+        var shared = a.k.keys.filter(function (x) { return b.k.keys.indexOf(x) >= 0; });
+        if (!shared.length) continue;
+        if (!passes(shared, a.k.family || b.k.family)) continue;
+        var ta = norm(a.ev.title), tb = norm(b.ev.title);
+        out.push({ a: a, b: b, shared: shared, dup: a.s === b.s && (ta.indexOf(tb) >= 0 || tb.indexOf(ta) >= 0) });
+      }
+      return out;
+    }
+    function renderHoy() {
+      $('hoy-sub').textContent = longDay(TODAY);
+      if (!SKY) return;
+      var ids = ['hoy-llevar', 'hoy-vence', 'hoy-choques', 'hoy-missing'];
+      if (SKY.missingCreds || SKY.failed) { ids.forEach(function (id) { var h = document.querySelector('#' + id + ' h3').outerHTML; setHtml(id, h + '<p class="empty">' + esc(SKY.missingCreds ? 'Falta conectar Skylight' : 'No se pudo cargar Skylight. Toca Reintentar arriba.') + '</p>'); }); return; }
+      var bl = bringList();
+      var h = '<h3><span class="ic">🎒</span>Qué llevar<span class="count">hoy y próximos días</span></h3>';
+      if (!bl.length) h += '<p class="empty">Nada especial que llevar hoy ni mañana.</p>';
+      bl.slice(0, 6).forEach(function (b) {
+        var dd = diffDays(TODAY, b.day);
+        h += '<div class="row">' + avatars(b.keys) + '<div class="main"><div class="t">' + esc(b.what) + '</div><div class="s">' + esc(b.title) + ' · ' + esc(dd === 0 ? 'hoy' : dd === 1 ? 'mañana' : shortDay(b.day)) + (b.time ? ' ' + esc(hour12(b.time)) : '') + '</div></div></div>';
+      });
+      setHtml('hoy-llevar', h);
+      var due = dueItems().filter(function (d) { return d.kind === 'todo' && diffDays(TODAY, d.ymd) <= 3 && passes(d.keys, !d.keys.length); });
+      due.sort(function (a, b) { return a.ymd.localeCompare(b.ymd); });
+      h = '<h3><span class="ic">⏰</span>Vence en 3 días<span class="count">' + due.length + '</span></h3>';
+      if (!due.length) h += '<p class="empty">Nada vence en los próximos 3 días.</p>';
+      due.slice(0, 7).forEach(function (d) {
+        var money = /mensualidad|colegiatura|tuition|matr[ií]cula|pagar|pago/i.test(d.text);
+        h += '<div class="row">' + dueBadge(d.ymd) + '<div class="main"><div class="t">' + (money ? '💵 ' : '') + esc(d.text) + '</div></div></div>';
+      });
+      setHtml('hoy-vence', h);
+      var cs = conflicts();
+      h = '<h3><span class="ic">⚠️</span>Choques de horario<span class="count">próximos 7 días</span></h3>';
+      if (!cs.length) h += '<p class="empty">Sin choques de horario. 🎉</p>';
+      cs.slice(0, 5).forEach(function (c) {
+        h += '<div class="row">' + avatars(c.shared) + '<div class="main"><div class="t">' + esc(c.a.ev.title) + ' ↔ ' + esc(c.b.ev.title) + '</div><div class="s">' +
+          esc(shortDay(c.a.s.substring(0, 10))) + ' · ' + esc(hour12(c.a.s.substring(11, 16))) + ' y ' + esc(hour12(c.b.s.substring(11, 16))) + (c.dup ? ' · <b style="color:var(--amber)">¿duplicado?</b>' : '') + '</div></div></div>';
+      });
+      setHtml('hoy-choques', h);
+      h = '<h3><span class="ic">📚</span>Missing Work por niño</h3><div class="kidcounts">';
+      var shown = 0;
+      people().filter(function (p) { return p.kid; }).forEach(function (p) {
+        var k = keyOf(p.label);
+        if (FILTER !== 'all' && FILTER !== 'family' && FILTER !== k) return;
+        var n = 0;
+        missingLists().forEach(function (l) { if (keyOf(l.kid) === k) n += (l.items || []).filter(function (i) { return !i.done; }).length; });
+        shown++;
+        h += '<div class="kidcount' + (n ? ' has' : '') + '">' + avatar(k) + '<div><b>' + n + '</b><br><span class="kl">' + esc(p.label) + '</span></div></div>';
+      });
+      if (!shown) h += '<p class="empty">Sin Missing Work para esta persona.</p>';
+      setHtml('hoy-missing', h + '</div>');
     }
 
-    function peopleOptions() {
-      var names = (hub.kids || []).map(function (kid) { return kid.name; });
-      names.push(ui.lang === 'en' ? 'Family' : 'Familia');
+    /* ---------- resumen + novedades ---------- */
+    /* ---------- tarjetas de resumen (se abren abajo, una a la vez) ---------- */
+    var OPEN_SUM = null;
+    function upcomingEvents(limit) {
+      var nd = new Date(), now = TODAY + 'T' + pad(nd.getHours()) + ':' + pad(nd.getMinutes()), out = [];
+      Object.keys(EVENTS).forEach(function (id) {
+        var ev = EVENTS[id];
+        var s = ev.allDay ? String(ev.startLocal).substring(0, 10) + 'T23:59' : String(ev.startLocal);
+        if (s < now) return;
+        var k = evKeys(ev); if (!passes(k.keys, k.family)) return;
+        out.push({ s: ev.allDay ? String(ev.startLocal).substring(0, 10) + 'T00:00' : s, sortKey: s, ev: ev });
+      });
+      out.sort(function (x, y) { return x.s.localeCompare(y.s) || x.sortKey.localeCompare(y.sortKey); });
+      return out.slice(0, limit || 5);
+    }
+    function whenText(x) {
+      var d = x.s.substring(0, 10);
+      return (d === TODAY ? 'Hoy' : d === addDays(TODAY, 1) ? 'Mañana' : shortDay(d)) + (x.ev.allDay ? ' · todo el día' : ' · ' + hour12(x.s.substring(11, 16)));
+    }
+    function openTodos() { return sortItems(allTodos()).filter(function (t) { return !t.done && itemPasses(t); }); }
+    function visibleMissing() { return missingLists().filter(function (l) { return FILTER === 'all' || FILTER === 'family' || keyOf(l.kid) === FILTER; }); }
+    function renderSummary() {
+      if (!SKY) return;
+      if (!SKY.missingCreds && !SKY.failed) {
+        $('sum-todos').textContent = openTodos().length;
+        var n = 0;
+        visibleMissing().forEach(function (l) { n += (l.items || []).filter(function (i) { return !i.done; }).length; });
+        $('sum-missing').textContent = n;
+      }
+      var next = upcomingEvents(1)[0], box = $('sum-next'), bar = $('sum-next-bar');
+      if (!next) { box.innerHTML = '<div class="t">Próximo evento</div><div class="tt">Nada en el calendario</div><div class="l">toca para ver</div>'; }
+      else {
+        bar.style.setProperty('--c', evColor(next.ev));
+        box.innerHTML = '<div class="t">Próximo evento</div><div class="tt">' + esc(next.ev.title) + '</div><div class="l">' + esc(whenText(next)) + ' · toca para ver los próximos 5</div>';
+      }
+      renderSumPanel();
+    }
+    function renderSumPanel() {
+      var panel = $('sum-panel');
+      each('[data-sum]', function (b) { b.setAttribute('aria-expanded', b.getAttribute('data-sum') === OPEN_SUM ? 'true' : 'false'); });
+      if (!OPEN_SUM || !SKY) { panel.hidden = true; panel.innerHTML = ''; return; }
       var html = '';
-      names.forEach(function (name) {
-        html += '<option value="' + esc(name) + '"></option>';
+      if (OPEN_SUM === 'todos') {
+        var t = openTodos();
+        html = '<h4>📝 Pendientes abiertos <span class="muted" style="font-weight:600">· por fecha</span></h4>' +
+          (t.length ? t.map(function (i) { return todoRow(i); }).join('') : '<p class="empty">No hay pendientes abiertos. 🎉</p>') +
+          '<a class="more" href="#sec-todos">Agregar o ver todos →</a>';
+      } else if (OPEN_SUM === 'missing') {
+        var lists = visibleMissing();
+        html = '<h4>📚 Trabajos faltantes por niño</h4>' + (lists.length ? lists.map(function (l) {
+          var k = keyOf(l.kid), c = colorOfKey(k), open = sortItems((l.items || []).filter(function (i) { return !i.done; }));
+          return '<div class="grp"><h4>' + avatar(k) + esc(l.kid) + '<span class="badge ' + (open.length ? 'red' : 'green') + '">' + (open.length ? open.length + ' por entregar' : 'Al día ✓') + '</span></h4>' +
+            open.map(function (i) { return todoRow(i, c); }).join('') + '</div>';
+        }).join('') : '<p class="empty">Sin Missing Work para esta persona.</p>');
+      } else if (OPEN_SUM === 'next') {
+        var evs = upcomingEvents(5);
+        html = '<h4>🗓️ Próximos 5 eventos</h4>' + (evs.length ? evs.map(function (x) {
+          return '<div class="nev" style="--c:' + esc(evColor(x.ev)) + '"><span class="bar"></span><div style="flex:1;min-width:0"><div class="w">' + esc(whenText(x)) + '</div><div class="tt">' + esc(x.ev.title) + '</div></div>' + avatars(evKeys(x.ev).keys) + '</div>';
+        }).join('') : '<p class="empty">Nada en el calendario.</p>') + '<a class="more" href="#sec-cal">Ver calendario →</a>';
+      }
+      panel.innerHTML = html; panel.hidden = false;
+      bindChecks('sum-panel');
+    }
+    function bindSummary() {
+      each('[data-sum]', function (b) {
+        b.addEventListener('click', function () {
+          var k = b.getAttribute('data-sum');
+          OPEN_SUM = OPEN_SUM === k ? null : k;
+          safe('sum-panel', renderSumPanel);
+        });
       });
-      return '<datalist id="people">' + html + '</datalist>';
     }
-
-    function badges(item, extra) {
-      var html = '';
-      if (extra) html += '<span class="badge warn">' + esc(extra) + '</span>';
-      if (item.oldest) html += '<span class="badge warn">' + esc(t('oldest')) + '</span>';
-      if (item.overdue && extra !== t('overdueBadge')) html += '<span class="badge warn">' + esc(t('overdueBadge')) + '</span>';
-      if (item.unconfirmed) html += '<span class="badge warn">' + esc(t('unconfirmed')) + '</span>';
-      if (item.inferred) html += '<span class="badge">' + esc(t('inferred')) + '</span>';
-      if (item.nativeDate) html += '<span class="badge warn">RAW</span>';
-      return html ? '<div class="badges">' + html + '</div>' : '';
-    }
-
-    function taskCard(item, opts) {
-      var color = colorFor(item.who);
-      var whatClass = item.done ? 'done-text' : '';
-      var check = opts.check ? '<input class="check" type="checkbox" data-check="1" data-tab="' + esc(opts.tab) + '" data-key="' + esc(item.key) + '"' + (item.done ? ' checked' : '') + ' aria-label="' + esc(t('done')) + '">' : '';
-      var buttons = '';
-      if (opts.manage) {
-        buttons = '<div class="actions">' +
-          '<button type="button" class="btn-quiet" data-act="edit" data-key="' + esc(item.key) + '">' + esc(t('edit')) + '</button>' +
-          '<button type="button" class="btn-quiet" data-act="delete" data-key="' + esc(item.key) + '">' + esc(t('remove')) + '</button>' +
-          '<button type="button" class="btn-quiet" data-act="forget" data-key="' + esc(item.key) + '" data-tab="' + esc(opts.tab) + '">' + esc(t('forget')) + '</button>' +
-          '</div>';
-      }
-      if (opts.points && item.done && item.points > 0) {
-        buttons += '<div class="actions"><button type="button" class="btn-quiet" data-act="points" data-key="' + esc(item.key) + '">' + esc(t('recordPoints')) + '</button></div>';
-      }
-      var edit = '';
-      if (ui.editing === item.key && opts.manage) {
-        edit = '<form class="stack" data-form="edit" data-key="' + esc(item.key) + '">' +
-          field('due', t('due'), item.due) +
-          field('who', t('who'), item.who) +
-          field('what', t('what'), item.what) +
-          field('notes', t('notes'), item.notes || '') +
-          '<button class="btn" type="submit">' + esc(t('save')) + '</button>' +
-          '<button class="btn-quiet" type="button" data-act="cancel-edit">' + esc(t('cancel')) + '</button></form>';
-      }
-      return '<article class="card" style="border-left-color:' + esc(color) + '"><div class="row">' + check +
-        '<div><div class="who">' + esc(item.who || '') + '</div><div class="' + whatClass + '">' + esc(item.what || item.title || '') +
-        '</div><div class="muted">' + esc(item.due || '') + (item.time ? ' · ' + esc(item.time) : '') +
-        (item.points ? ' · ' + esc(t('worth')) + ' ' + esc(item.points) + ' ' + esc(t('points')) : '') +
-        '</div>' + (item.notes ? '<div>' + esc(item.notes) + '</div>' : '') +
-        (item.detail ? '<div>' + esc(item.detail) + '</div>' : '') +
-        badges(item, opts.badge || '') + buttons + edit + '</div></div></article>';
-    }
-
-    function field(name, label, value) {
-      var must = name === 'notes' ? '' : ' required';
-      return '<label><span>' + esc(label) + '</span><input name="' + esc(name) + '" value="' + esc(value || '') + '"' + must + ' autocomplete="off"></label>';
-    }
-
-    function render() {
-      var root = document.getElementById('app');
-      if (!hub || hub.ok === false) {
-        var err = hub ? (ui.lang === 'en' ? hub.en : hub.es) : t('loading');
-        root.innerHTML = '<p>' + esc(err || t('reach')) + '</p>';
+    function renderNews() {
+      if (!SCHOOL) return;
+      if (SCHOOL.error) {
+        setHtml('sec-news', '<p class="empty">' + esc(SCHOOL.error) + (SCHOOL.retry ? ' <button type="button" class="btn" id="esc-retry" style="padding:6px 12px;margin-left:6px;font-size:13px">Reintentar</button>' : '') + '</p>');
+        var rb = $('esc-retry'); if (rb) rb.addEventListener('click', function () { setHtml('sec-news', '<p class="loading">Cargando</p>'); loadEscuela(); });
         return;
       }
-      var data = model();
-      var family = (hub.config && hub.config.familyName) || '{{FAMILY_NAME}}';
-      var when = headingFrom(hub);
+      var rows = ((SCHOOL.school && SCHOOL.school.whatsNew) || []).filter(function (r) { var k = nameKeysInText(r.text); return passes(k, !k.length); });
+      if (!rows.length) { setHtml('sec-news', '<p class="empty">Sin novedades por ahora.</p>'); return; }
+      setHtml('sec-news', rows.slice().reverse().map(function (r) { return '<div class="item"><span class="d">' + esc(r.date) + ' ·</span><span>' + esc(r.text) + '</span></div>'; }).join(''));
+    }
+
+    /* ---------- quehaceres por persona ---------- */
+    function renderChores() {
+      if (!SKY) return;
+      if (SKY.missingCreds) { setHtml('sec-chores', '<div class="card"><p class="empty">Falta conectar Skylight</p></div>'); return; }
+      var chores = SKY.chores || [];
+      if (!chores.length && SKY.error) { setHtml('sec-chores', '<div class="card"><p class="empty">' + esc(SKY.error) + '</p></div>'); return; }
+      var groups = {}, order = [];
+      people().forEach(function (p) { var k = keyOf(p.label); groups[k] = { k: k, p: p, items: [] }; order.push(k); });
+      chores.forEach(function (c) {
+        var ck = choreKey(c), k = ck.k;
+        if (!groups[k]) { groups[k] = { k: k, p: ck.p || { label: c.person || 'Sin asignar', color: c.color, kid: false }, items: [] }; order.push(k); }
+        groups[k].items.push(c);
+      });
       var html = '';
-      html += '<header class="top"><div class="top-row"><div><h1>' + esc(t('title')) + '</h1><p class="sub">' + esc(family) + ' · ' + esc(when) + '</p></div>';
-      html += '<div class="langs"><button type="button" data-act="lang" data-lang="es" aria-pressed="' + (ui.lang === 'es') + '">ES</button>';
-      html += '<button type="button" data-act="lang" data-lang="en" aria-pressed="' + (ui.lang === 'en') + '">EN</button></div></div></header>';
-      if (hub.demo) html += '<div class="banner">' + esc(t('demo')) + '</div>';
-      if (hub.warn === 'sin_clave') html += '<div class="notice">' + esc(t('noKey')) + '</div>';
-      if (hub.nativeDateWarning) html += '<div class="notice">' + esc(t('native')) + '</div>';
-      if (ui.notice) html += '<div class="notice" role="status">' + esc(ui.notice) + '</div>';
-
-      html += '<section id="sec-overdue" class="overdue-wrap"><h2>' + esc(t('overdue')) + '</h2><p class="help">' + esc(t('overdueHelp')) + '</p>';
-      var late = (data.overdueActions || []).concat(data.overdueChores || []);
-      if (!late.length) html += '<div class="empty">' + esc(t('emptyOverdue')) + '</div>';
-      (data.overdueActions || []).forEach(function (item) {
-        html += taskCard(item, { check: true, tab: 'hoy', manage: true, badge: t('overdueBadge') });
-      });
-      (data.overdueChores || []).forEach(function (item) {
-        html += taskCard(item, { check: true, tab: 'quehacer', points: hub.config.pointsEnabled, badge: t('overdueBadge') });
-      });
-      html += '</section>';
-
-      html += '<section id="sec-foryou"><h2>' + esc(t('forYou')) + '</h2><p class="help">' + esc(t('forYouHelp')) + '</p>';
-      html += '<button type="button" class="btn" data-act="toggle-action">' + esc(t('addAction')) + '</button>';
-      if (ui.showAction) html += actionForm();
-      var openActions = data.actions || [];
-      if (!openActions.length) html += '<div class="empty">' + esc(t('emptyActions')) + '</div>';
-      openActions.forEach(function (item) {
-        html += taskCard(item, { check: true, tab: 'hoy', manage: true });
-      });
-      html += '</section>';
-
-      html += '<section id="sec-missing"><h2>' + esc(t('missing')) + '</h2><p class="help">' + esc(t('missingHelp')) + '</p>';
-      if (!(data.missing || []).length) html += '<div class="empty">' + esc(t('emptyMissing')) + '</div>';
-      (data.missing || []).forEach(function (item) {
-        html += taskCard(item, { check: true, tab: 'hoy' });
-      });
-      html += '</section>';
-
-      html += '<section id="sec-calendar"><h2>' + esc(t('calendar')) + '</h2><p class="help">' + esc(t('calendarHelp')) + '</p><div class="filters">';
-      html += chip('todos', t('all'));
-      html += chip('familia', t('family'));
-      (hub.kids || []).forEach(function (kid) { html += chip(kid.name, kid.name); });
-      html += '</div>';
-      var events = (data.calendar || []).filter(function (item) {
-        if (ui.filter === 'todos') return true;
-        if (ui.filter === 'familia') return norm(item.who) === 'familia' || norm(item.who) === 'family';
-        return norm(item.who) === norm(ui.filter);
-      });
-      if (!events.length) html += '<div class="empty">' + esc(t('emptyCalendar')) + '</div>';
-      events.forEach(function (item) {
-        html += taskCard({
-          who: item.who,
-          what: item.title,
-          due: item.due,
-          time: item.time,
-          detail: item.detail,
-          unconfirmed: item.unconfirmed,
-          inferred: item.inferred,
-          nativeDate: item.nativeDate,
-          key: item.key
-        }, {});
-      });
-      html += '</section>';
-
-      html += '<section id="sec-news"><h2>' + esc(t('whatsNew')) + '</h2><p class="help">' + esc(t('whatsHelp')) + '</p>';
-      if (!(data.whatsNew || []).length) html += '<div class="empty">' + esc(t('emptyNews')) + '</div>';
-      html += '<ul class="flat">';
-      (data.whatsNew || []).forEach(function (item) {
-        html += '<li><strong>' + esc(item.date || '') + '</strong><div>' + esc(item.change || '') + '</div></li>';
-      });
-      html += '</ul></section>';
-
-      html += '<section id="sec-chores"><h2>' + esc(t('chores')) + '</h2><p class="help">' + esc(t('choresHelp')) + '</p>';
-      if (hub.config.pointsEnabled) {
-        html += '<div class="kids">';
-        (hub.balances || []).forEach(function (row) {
-          html += '<div class="kid">' + esc(row.who) + ' · ' + esc(t('balance')) + ' ' + esc(row.points) + '</div>';
+      order.forEach(function (k) {
+        var g = groups[k];
+        if (!g.items.length) return;
+        if (FILTER !== 'all' && FILTER !== 'family' && FILTER !== k) return;
+        if (FILTER === 'family' && g.p.kid) return;
+        var todayItems = g.items.filter(function (c) { return !c.overdue; });
+        var done = todayItems.filter(function (c) { return c.done; }).length, total = todayItems.length, late = g.items.length - total;
+        var pct = total ? Math.round(done / total * 100) : 0, c = g.p.color || '#9ca3af';
+        var items = g.items.slice().sort(function (a, b) {
+          if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
+          if (a.done !== b.done) return a.done ? 1 : -1;
+          return String(a.startTime || '99').localeCompare(String(b.startTime || '99'));
         });
+        var limit = SHOW_ALL[k] ? 999 : 8;
+        html += '<div class="card pcard" style="--c:' + esc(c) + ';--c-soft:' + soft(c, 0.16) + '"><div class="ph">' + avatar(k, 'lg') +
+          '<div><div class="nm">' + esc(g.p.label) + '</div><div class="pg">' + (total ? done + ' de ' + total + ' hechos hoy' : 'Nada más para hoy') + (late ? ' · <span style="color:var(--red)">' + late + ' atrasado' + (late > 1 ? 's' : '') + '</span>' : '') + '</div></div>' +
+          (total ? '<div class="ring" style="--p:' + pct + '"><span>' + done + '/' + total + '</span></div>' : '') + '</div><ul>';
+        items.slice(0, limit).forEach(function (ch) {
+          html += '<li class="chore' + (ch.done ? ' done' : '') + (ch.overdue ? ' late' : '') + '"><span class="chk">' + (ch.done ? '✓' : '') + '</span><div style="flex:1;min-width:0"><div class="ct">' + esc(ch.title) + '</div><div class="cm">' +
+            (ch.overdue ? '<span class="badge red">Atrasado · ' + esc(shortDay(ch.start)) + '</span>' : '') +
+            (ch.timeLabel ? '<span>🕐 ' + esc(ch.timeLabel) + '</span>' : '') + '<span>🔁 ' + esc(ch.recurrence || '') + '</span>' + (ch.points ? '<span>⭐ ' + esc(ch.points) + '</span>' : '') + '</div></div></li>';
+        });
+        html += '</ul>';
+        if (items.length > 8) html += '<button class="more-btn" type="button" data-more="' + esc(k) + '">' + (SHOW_ALL[k] ? 'Ver menos' : 'Ver ' + (items.length - 8) + ' más') + '</button>';
+        html += '</div>';
+      });
+      setHtml('sec-chores', html || '<div class="card"><p class="empty">No hay quehaceres para esta persona hoy.</p></div>');
+      each('[data-more]', function (b) { b.addEventListener('click', function () { var k = b.getAttribute('data-more'); SHOW_ALL[k] = !SHOW_ALL[k]; renderChores(); }); });
+    }
+
+    /* ---------- calendario ---------- */
+    function dayItems(ymd) {
+      var items = [];
+      Object.keys(EVENTS).forEach(function (id) {
+        var ev = EVENTS[id];
+        if (evDays(ev).indexOf(ymd) === -1) return;
+        var k = evKeys(ev); if (!passes(k.keys, k.family)) return;
+        items.push({ t: evTime(ev), title: ev.title, color: evColor(ev), keys: k.keys, ev: ev, warn: needsCheck(ev), school: OFF_RE.test(ev.title) || HALF_RE.test(ev.title) });
+      });
+      if (SKY && !SKY.missingCreds) dueItems().forEach(function (d) {
+        if (d.ymd !== ymd || !passes(d.keys, !d.keys.length)) return;
+        items.push({ t: '', title: (d.kind === 'missing' ? 'Missing: ' : '') + d.text, color: d.keys.length === 1 ? colorOfKey(d.keys[0]) : '#0d9488', keys: d.keys, due: true, dueKind: d.kind, state: dueState(d.ymd) });
+      });
+      items.sort(function (a, b) { if (!!a.due !== !!b.due) return a.due ? 1 : -1; return String(a.t || '').localeCompare(String(b.t || '')); });
+      return items;
+    }
+    function pillHtml(it) {
+      return '<span class="pill' + (it.due ? ' due ' + (it.state || '') : '') + (it.school ? ' fade' : '') + '" style="--c:' + esc(it.color) + ';--c-soft:' + soft(it.color, 0.14) + '">' +
+        (it.warn ? '⚠️ ' : '') + (it.due ? '★ ' : '') + (it.t ? esc(hour12(it.t)) + ' ' : '') + esc(it.title) + '</span>';
+    }
+    function gridRange() { var first = CAL.month + '-01', start = addDays(first, -dOf(first).getDay()); return { start: start, end: addDays(start, 41) }; }
+    function ensureEvents(from, to, cb) {
+      if (!SKY || SKY.missingCreds || isLoaded(from, to)) { cb(); return; }
+      setHtml('cal-agenda', '<p class="loading">Cargando eventos</p>');
+      callServer('obtenerEventos', [from, to], function (res) {
+        if (res && res.ok) mergeEvents(res.events, from, to); else showBanner((res && res.error) || 'No se pudieron cargar los eventos.', true);
+        cb();
+      }, function (msg) { showBanner(msg, true); cb(); });
+    }
+    function renderCalendar() {
+      each('#calview button', function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === CAL.view)); });
+      if (!SKY) return;
+      if (SKY.missingCreds || SKY.failed) { setHtml('cal-body', '<p class="empty">' + esc(SKY.missingCreds ? 'Falta conectar Skylight' : 'No se pudo cargar Skylight.') + '</p>'); setHtml('cal-agenda', ''); return; }
+      var html = '';
+      if (CAL.view === 'month') {
+        var r = gridRange(), mi = +CAL.month.substring(5, 7) - 1;
+        $('cal-title').textContent = MONTHS[mi].charAt(0).toUpperCase() + MONTHS[mi].slice(1) + ' ' + CAL.month.substring(0, 4);
+        html += '<div class="dow">' + ['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'].map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div><div class="grid">';
+        for (var i = 0; i < 42; i++) {
+          var d = addDays(r.start, i);
+          if (i === 35 && d.substring(0, 7) !== CAL.month) break;
+          var items = dayItems(d), sk = schoolKind(d);
+          html += '<button type="button" class="cell' + (d.substring(0, 7) !== CAL.month ? ' out' : '') + (sk ? ' ' + sk : '') + (d === TODAY ? ' today' : '') + (d === CAL.sel ? ' sel' : '') + '" data-day="' + d + '"><span class="dn">' + (+d.substring(8)) + '</span>';
+          items.slice(0, 2).forEach(function (it) { html += pillHtml(it); });
+          if (items.length > 2) html += '<span class="plus">+' + (items.length - 2) + ' más</span>';
+          html += '<span class="dots">' + items.slice(0, 6).map(function (it) { return '<i class="' + (it.due ? 'due' : '') + '" style="background:' + esc(it.color) + ';--c:' + esc(it.state === 'red' ? '#c8372d' : it.color) + '"></i>'; }).join('') + '</span></button>';
+        }
+        html += '</div>';
+      } else {
+        var ws = addDays(CAL.sel, -dOf(CAL.sel).getDay());
+        $('cal-title').textContent = shortDay(ws) + ' – ' + shortDay(addDays(ws, 6));
+        html += '<div class="week">';
+        for (var j = 0; j < 7; j++) {
+          var wd = addDays(ws, j), its = dayItems(wd), sk2 = schoolKind(wd);
+          html += '<div class="wcol' + (sk2 ? ' ' + sk2 : '') + (wd === TODAY ? ' today' : '') + '"><h4>' + esc(longDay(wd)) + '</h4>';
+          if (!its.length) html += '<div class="muted" style="font-size:12px">—</div>';
+          its.forEach(function (it) { html += pillHtml(it); });
+          html += '</div>';
+        }
         html += '</div>';
       }
-      html += '<button type="button" class="btn" data-act="toggle-chore">' + esc(t('addChore')) + '</button>';
-      if (ui.showChore) html += choreForm();
-      if (!(data.chores || []).length) html += '<div class="empty">' + esc(t('emptyChores')) + '</div>';
-      (data.chores || []).forEach(function (item) {
-        html += taskCard(item, { check: true, tab: 'quehacer', points: hub.config.pointsEnabled });
+      setHtml('cal-body', html);
+      each('[data-day]', function (b) { b.addEventListener('click', function () { CAL.sel = b.getAttribute('data-day'); renderCalendar(); }); });
+      renderAgenda();
+    }
+    function renderAgenda() {
+      if (CAL.view !== 'month') { setHtml('cal-agenda', ''); return; }
+      var items = dayItems(CAL.sel), sk = schoolKind(CAL.sel);
+      var html = '<h3>' + esc(longDay(CAL.sel)) + (sk === 'off' ? ' · <span class="badge amber">Sin clases</span>' : sk === 'half' ? ' · <span class="badge amber">Medio día</span>' : '') + '</h3>';
+      if (!items.length) html += '<p class="empty">Nada este día.</p>';
+      items.forEach(function (it) {
+        var ev = it.ev, tm = it.due ? 'Entrega' : (ev && ev.allDay ? 'Todo el día' : hour12(it.t));
+        var desc = ev ? [ev.location, ev.description].filter(Boolean).join(' · ') : (it.dueKind === 'missing' ? 'Trabajo faltante' : 'Pendiente con fecha');
+        html += '<div class="ev"><div class="tm">' + esc(tm) + '</div><div class="eb' + (it.due ? ' due' : '') + '" style="--c:' + esc(it.color) + '"><div class="et">' + (it.warn ? '⚠️ ' : '') + (it.due ? '★ ' : '') + esc(it.title) + '</div>' +
+          (desc ? '<div class="ed">' + esc(desc.length > 160 ? desc.substring(0, 158) + '…' : desc) + '</div>' : '') +
+          '<div style="margin-top:4px;display:flex;gap:6px;align-items:center">' + avatars(it.keys) + (it.due ? dueBadge(CAL.sel) : '') + '</div></div></div>';
       });
-      html += '</section>';
+      setHtml('cal-agenda', html);
+    }
+    function moveCal(step) {
+      if (CAL.view === 'month') {
+        var y = +CAL.month.substring(0, 4), m = +CAL.month.substring(5, 7) + step;
+        if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
+        CAL.month = y + '-' + pad(m);
+        if (step) CAL.sel = CAL.month === TODAY.substring(0, 7) ? TODAY : CAL.month + '-01';
+      } else { CAL.sel = addDays(CAL.sel, 7 * step); CAL.month = CAL.sel.substring(0, 7); }
+      var r = gridRange(), from = r.start, to = r.end;
+      if (CAL.view === 'week') { from = addDays(CAL.sel, -dOf(CAL.sel).getDay()); to = addDays(from, 6); }
+      renderCalendar();
+      ensureEvents(from, to, function () { renderCalendar(); renderSummary(); });
+    }
 
-      if (hub.config.pointsEnabled) {
-        html += '<section id="sec-rewards"><h2>' + esc(t('rewards')) + '</h2><p class="help">' + esc(t('rewardsHelp')) + '</p>';
-        (data.rewards || []).forEach(function (item) {
-          html += '<article class="card" style="border-left-color:' + esc(safeHex(hub.config.familyColor, '#0D9488')) + '"><strong>' + esc(item.name) + '</strong><div class="muted">' + esc(item.cost) + ' ' + esc(t('points')) + '</div>';
-          html += '<form class="stack" data-form="redeem"><input type="hidden" name="reward" value="' + esc(item.name) + '"><label><span>' + esc(t('who')) + '</span><input name="who" list="people" required autocomplete="off"></label><button class="btn" type="submit">' + esc(t('redeem')) + '</button></form></article>';
+    /* ---------- pendientes + missing work ---------- */
+    function todoRow(it, color) {
+      var st = it.done ? '' : dueState(it.dueYmd);
+      return '<label class="todo' + (it.done ? ' done' : '') + (st === 'red' ? ' red' : '') + '" style="--c:' + esc(color || '#1f4d3a') + '">' +
+        '<input type="checkbox" data-id="' + esc(it.id) + '" data-list="' + esc(it.listId) + '"' + (it.done ? ' checked disabled' : '') + '>' +
+        '<span class="box">' + (it.done ? '✓' : '') + '</span><span class="tx">' + (it.done ? '' : dueBadge(it.dueYmd)) + esc(it.text || it.label) + '</span></label>';
+    }
+    function sortItems(items) { return items.slice().sort(function (a, b) { if (a.done !== b.done) return a.done ? 1 : -1; return (a.dueYmd || '9999').localeCompare(b.dueYmd || '9999'); }); }
+    function renderTodos() {
+      if (!SKY) return;
+      if (SKY.missingCreds) { setHtml('sec-todos', '<p class="empty">Falta conectar Skylight</p>'); return; }
+      var html = '<form class="add" id="todo-form"><input class="in" type="text" name="texto" maxlength="240" placeholder="Nuevo pendiente… (ej. Comprar zapatos para Kid A)" required>' +
+        '<button class="btn" type="submit">Agregar</button><div class="line"><label for="todo-fecha">📅 Vence</label><input class="in" id="todo-fecha" type="date" name="fecha" aria-label="Fecha de entrega (opcional)"></div>' +
+        '<div class="status" id="todo-status" style="grid-column:1/-1"></div></form>';
+      var open = sortItems(allTodos()).filter(function (i) { return !i.done && itemPasses(i); });
+      if (!allTodos().length && SKY.error) html += '<p class="empty">' + esc(SKY.error) + '</p>';
+      else if (!open.length) html += '<p class="empty">' + (FILTER === 'all' ? 'No hay pendientes abiertos. 🎉' : 'No hay pendientes que mencionen a esta persona.') + '</p>';
+      html += '<div>' + open.map(function (i) { return todoRow(i); }).join('') + '</div>';
+      setHtml('sec-todos', html);
+      bindTodoForm();
+      bindChecks('sec-todos');
+    }
+    function renderMissing() {
+      if (!SKY) return;
+      if (SKY.missingCreds) { setHtml('sec-missing', '<p class="empty">Falta conectar Skylight</p>'); return; }
+      var lists = missingLists().filter(function (l) { return FILTER === 'all' || FILTER === 'family' || keyOf(l.kid) === FILTER; });
+      if (!lists.length) { setHtml('sec-missing', '<p class="empty">Sin listas de Missing Work para esta persona.</p>'); return; }
+      setHtml('sec-missing', lists.map(function (l) {
+        var k = keyOf(l.kid), c = colorOfKey(k), open = (l.items || []).filter(function (i) { return !i.done; });
+        return '<div class="mlist"><h3>' + avatar(k) + esc(l.kid) + '<span class="badge ' + (open.length ? 'red' : 'green') + '">' + (open.length ? open.length + ' por entregar' : 'Al día ✓') + '</span></h3>' +
+          sortItems(open).map(function (i) { return todoRow(i, c); }).join('') + '</div>';
+      }).join(''));
+      bindChecks('sec-missing');
+    }
+    function bindTodoForm() {
+      var form = $('todo-form');
+      if (!form) return;
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var status = $('todo-status'), texto = form.texto.value.trim(), fecha = form.fecha.value;
+        if (!texto) return;
+        form.querySelector('button').disabled = true;
+        status.textContent = 'Guardando…'; status.className = 'status';
+        callServer('crearPendiente', [{ texto: texto, fecha: fecha }], function (res) {
+          form.querySelector('button').disabled = false;
+          if (!res || !res.ok) { status.textContent = (res && res.error) || 'No se pudo guardar.'; status.className = 'status err'; return; }
+          status.textContent = 'Listo, ya está en Skylight.';
+          form.reset();
+          loadSkylight();
+        }, function (msg) { form.querySelector('button').disabled = false; status.textContent = msg || 'No se pudo guardar en Skylight.'; status.className = 'status err'; });
+      });
+    }
+    function bindChecks(rootId) {
+      each('#' + rootId + ' input[type="checkbox"][data-id]:not(:disabled)', function (box) {
+        box.addEventListener('change', function () {
+          if (!box.checked) return;
+          var label = box.parentNode;
+          function undo(msg) { box.disabled = false; box.checked = false; label.classList.remove('done'); label.querySelector('.box').textContent = ''; showBanner(msg || 'No se pudo marcar el pendiente.', true); }
+          box.disabled = true; label.classList.add('done'); label.querySelector('.box').textContent = '✓';
+          callServer('marcarPendienteHecho', [{ itemId: box.getAttribute('data-id'), listId: box.getAttribute('data-list') }], function (res) {
+            if (!res || !res.ok) { undo(res && res.error); return; }
+            loadSkylight();
+          }, undo);
         });
-        (data.ledger || []).forEach(function (row) {
-          var pending = norm(row.status).indexOf('pend') === 0 || norm(row.status) === 'pending';
-          html += '<article class="card" style="border-left-color:#78716c"><div class="who">' + esc(row.who) + '</div><div>' + esc(row.reason) + ' · ' + esc(row.points) + '</div><div class="muted">' + esc(row.date) + ' · ' + esc(pending ? t('pending') : t('confirmed')) + '</div>';
-          if (pending && (norm(row.type) === 'canjeado' || norm(row.type) === 'redeemed')) {
-            html += '<div class="actions"><button type="button" class="btn" data-act="confirm" data-row="' + esc(row.row) + '">' + esc(t('confirm')) + '</button></div>';
-          }
-          html += '</article>';
-        });
-        html += '</section>';
-      }
-
-      html += '<section id="sec-safety"><h2>' + esc(t('safety')) + '</h2><p class="help">' + esc(hub.config.liveLocation ? t('safetyOn') : t('safetyOff')) + '</p>';
-      if (!(data.safety || []).length) html += '<div class="empty">' + esc(t('emptySafety')) + '</div>';
-      (data.safety || []).forEach(function (item) {
-        html += '<article class="card" style="border-left-color:' + esc(colorFor(item.who || 'Familia')) + '"><div class="who">' + esc(item.type) + (item.who ? ' · ' + esc(item.who) : '') + '</div><div>' + esc(item.detail) + '</div>' + (item.notes ? '<div class="muted">' + esc(item.notes) + '</div>' : '') + '</article>';
-      });
-      html += '<h3>' + esc(t('checkin')) + '</h3><form class="stack" data-form="checkin"><label><span>' + esc(t('who')) + '</span><input name="who" list="people" required autocomplete="off"></label>';
-      html += '<button class="btn" name="phrase" value="' + esc(t('arrived')) + '" type="submit">' + esc(t('arrived')) + '</button>';
-      html += '<button class="btn-quiet" name="phrase" value="' + esc(t('pickedUp')) + '" type="submit">' + esc(t('pickedUp')) + '</button></form>';
-      html += '</section>';
-
-      html += '<section><h2>' + esc(t('kids')) + '</h2><div class="kids">';
-      (hub.kids || []).forEach(function (kid) {
-        var expired = norm(kid.linkStatus) === 'caducado' || norm(kid.linkStatus) === 'expired';
-        html += '<article class="card" style="border-left-color:' + esc(safeHex(kid.color, '#3B82F6')) + '"><div class="who"><span class="dot" style="background:' + esc(safeHex(kid.color, '#3B82F6')) + '"></span> ' + esc(kid.name) + '</div>';
-        html += '<div>' + esc(kid.grade) + '</div><div class="muted">' + esc(kid.teacher) + '</div>';
-        html += '<div>' + esc(kid.grades) + '</div>';
-        if (kid.report) html += '<div class="muted">' + esc(t('report')) + ': ' + esc(kid.report) + '</div>';
-        if (expired) html += '<div class="notice">' + esc(t('expired')) + '</div>';
-        html += '</article>';
-      });
-      html += '</div></section>';
-      html += peopleOptions();
-      html += '<p class="footer">' + esc(t('footer')) + '</p>';
-      root.innerHTML = html;
-      document.documentElement.lang = ui.lang === 'en' ? 'en' : 'es';
-      document.title = t('title');
-    }
-
-    function headingFrom(source) {
-      var day = source && source.today;
-      if (!day || !day.y || !day.m || !day.d) return (source && source.todayLabel) || '';
-      var stamp = new Date(Date.UTC(day.y, day.m - 1, day.d));
-      if (stamp.getUTCFullYear() !== day.y || stamp.getUTCMonth() !== day.m - 1 || stamp.getUTCDate() !== day.d) {
-        return source.todayLabel || '';
-      }
-      var names = ui.lang === 'en'
-        ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-        : ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-      var months = ui.lang === 'en'
-        ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-        : ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-      return names[stamp.getUTCDay()] + ' ' + day.d + ' ' + months[day.m - 1] + ' ' + day.y;
-    }
-
-    function chip(value, label) {
-      var pressed = norm(ui.filter) === norm(value);
-      return '<button type="button" class="chip" data-act="filter" data-filter="' + esc(value) + '" aria-pressed="' + pressed + '">' + esc(label) + '</button>';
-    }
-
-    function actionForm() {
-      return '<form class="stack" data-form="action"><label><span>' + esc(t('due')) + '</span><input name="due" placeholder="' + esc(t('dueHint')) + '" autocomplete="off"></label>' +
-        '<label><span>' + esc(t('who')) + '</span><input name="who" list="people" required autocomplete="off"></label>' +
-        '<label><span>' + esc(t('what')) + '</span><input name="what" required autocomplete="off"></label>' +
-        '<label><span>' + esc(t('notes')) + '</span><input name="notes" autocomplete="off"></label>' +
-        '<button class="btn" type="submit">' + esc(t('save')) + '</button></form>';
-    }
-
-    function choreForm() {
-      return '<form class="stack" data-form="chore"><label><span>' + esc(t('due')) + '</span><input name="due" placeholder="' + esc(t('dueHint')) + '" autocomplete="off"></label>' +
-        '<label><span>' + esc(t('who')) + '</span><input name="who" list="people" required autocomplete="off"></label>' +
-        '<label><span>' + esc(t('chore')) + '</span><input name="what" required autocomplete="off"></label>' +
-        '<label><span>' + esc(t('points')) + '</span><input name="points" inputmode="numeric" value="0" autocomplete="off"></label>' +
-        '<label><span>' + esc(t('recurrence')) + '</span><select name="recurrence"><option value="ninguna">' + esc(t('none')) + '</option><option value="diaria">' + esc(t('daily')) + '</option><option value="semanal">' + esc(t('weekly')) + '</option></select></label>' +
-        '<button class="btn" type="submit">' + esc(t('save')) + '</button></form>';
-    }
-
-    function boot() {
-      var root = document.getElementById('app');
-      root.addEventListener('click', onClick);
-      root.addEventListener('change', onChange);
-      root.addEventListener('submit', onSubmit);
-      if (isLocalDemo()) {
-        hub = demoHub();
-        ui.lang = 'es';
-        render();
-        return;
-      }
-      root.textContent = I18N.es.loading;
-      google.script.run.withSuccessHandler(function (next) {
-        hub = next || { ok: false, es: I18N.es.reach, en: I18N.en.reach };
-        if (hub.config && hub.config.language === 'en') ui.lang = 'en';
-        render();
-      }).withFailureHandler(function () {
-        hub = { ok: false, es: I18N.es.reach, en: I18N.en.reach };
-        render();
-      }).obtenerCentro();
-    }
-
-    function onClick(event) {
-      var node = event.target.closest('[data-act]');
-      if (!node) return;
-      var act = node.getAttribute('data-act');
-      if (act === 'lang') {
-        ui.lang = node.getAttribute('data-lang');
-        ui.langSet = true;
-        render();
-        return;
-      }
-      if (act === 'filter') {
-        ui.filter = node.getAttribute('data-filter');
-        render();
-        return;
-      }
-      if (act === 'toggle-action') { ui.showAction = !ui.showAction; render(); return; }
-      if (act === 'toggle-chore') { ui.showChore = !ui.showChore; render(); return; }
-      if (act === 'edit') { ui.editing = node.getAttribute('data-key'); render(); return; }
-      if (act === 'cancel-edit') { ui.editing = ''; render(); return; }
-      if (act === 'delete') { call('borrarAccion', { key: node.getAttribute('data-key') }); return; }
-      if (act === 'forget') {
-        if (!window.confirm(t('forgetAsk'))) return;
-        call('olvidarItem', { key: node.getAttribute('data-key'), tab: node.getAttribute('data-tab') || 'hoy' });
-        return;
-      }
-      if (act === 'points') { call('anotarPuntos', { key: node.getAttribute('data-key') }); return; }
-      if (act === 'confirm') { call('confirmarCanje', { row: node.getAttribute('data-row') }); return; }
-    }
-
-    function onChange(event) {
-      var box = event.target.closest('[data-check]');
-      if (!box) return;
-      call('marcarHecho', {
-        tab: box.getAttribute('data-tab'),
-        key: box.getAttribute('data-key'),
-        done: box.checked
       });
     }
 
-    function onSubmit(event) {
-      var form = event.target;
-      if (!form.getAttribute || !form.getAttribute('data-form')) return;
-      event.preventDefault();
-      var data = {};
-      new FormData(form).forEach(function (value, key) { data[key] = value; });
-      var kind = form.getAttribute('data-form');
-      if (kind === 'checkin') {
-        var submitter = event.submitter;
-        data.phrase = submitter ? submitter.value : data.phrase;
-      }
-      var map = { action: 'agregarAccion', edit: 'editarAccion', chore: 'agregarQuehacer', redeem: 'pedirCanje', checkin: 'registrarCheckin' };
-      if (kind === 'edit') data.key = form.getAttribute('data-key');
-      if (kind === 'action') ui.showAction = false;
-      if (kind === 'chore') ui.showChore = false;
-      if (kind === 'edit') ui.editing = '';
-      call(map[kind], data);
-    }
-
-    function call(name, payload) {
-      if (isLocalDemo()) {
-        applyDemo(name, payload || {});
-        ui.notice = t('demoNote');
-        render();
-        return;
-      }
-      google.script.run.withSuccessHandler(function (result) {
-        if (result && result.ok === false) ui.notice = ui.lang === 'en' ? result.en : result.es;
-        else ui.notice = '';
-        google.script.run.withSuccessHandler(function (next) {
-          hub = next;
-          if (!ui.langSet && next && next.config && next.config.language === 'en') ui.lang = 'en';
-          render();
-        }).withFailureHandler(function () {
-          ui.notice = t('reach');
-          render();
-        }).obtenerCentro();
-      }).withFailureHandler(function () {
-        ui.notice = t('reach');
-        render();
-      })[name](payload || {});
-    }
-
-    function applyDemo(name, payload) {
-      if (name === 'marcarHecho') {
-        var pools = payload.tab === 'quehacer' ? [hub.choresRaw] : [hub.actionsRaw, hub.missing];
-        pools.forEach(function (pool) {
-          (pool || []).forEach(function (row) {
-            if (row.key === payload.key) row.done = !!payload.done;
-          });
+    /* ---------- calificaciones ---------- */
+    function renderGrades() {
+      if (!SCHOOL) return;
+      if (SCHOOL.error) { setHtml('sec-grades', '<div class="card"><p class="empty">' + esc(SCHOOL.error) + '</p></div>'); return; }
+      var school = SCHOOL.school || {};
+      $('grades-sub').textContent = 'Caché FACTS';
+      var kids = (school.kids || []).filter(function (k) { return passes([keyOf(k.name)], false); });
+      if (!kids.length) { setHtml('sec-grades', '<div class="card"><p class="empty">' + ((school.kids || []).length ? 'Sin calificaciones para esta persona.' : 'No hay datos escolares en el caché.') + '</p></div>'); return; }
+      setHtml('sec-grades', kids.map(function (kid) {
+        var k = keyOf(kid.name), c = colorOfKey(k);
+        var h = '<div class="card gkid" style="--c:' + esc(c) + '"><h3>' + avatar(k) + esc(kid.name) + '</h3><div class="gsub">' + esc([kid.gradeLabel, kid.teacher].filter(Boolean).join(' · ')) + '</div>';
+        (kid.grades || []).forEach(function (g) {
+          var m = String(g.grade).match(/(\d{1,3}(?:\.\d+)?)/), num = m ? Math.min(100, +m[1]) : null;
+          var low = /lowest/i.test(g.grade) || (num !== null && num < 75);
+          h += '<div class="g' + (low ? ' low' : '') + '"><span class="s">' + esc(g.subject) + '</span><span class="bar"><i style="width:' + (num === null ? 0 : num) + '%"></i></span><span class="v">' + esc(String(g.grade).replace(/\s*\(lowest\)/i, '')) + '</span></div>';
         });
-      }
-      if (name === 'agregarAccion') {
-        hub.actionsRaw.push({ key: 'new-' + hub.actionsRaw.length, due: payload.due || 'Pronto', who: payload.who, what: payload.what, notes: payload.notes || '', done: false, duePast: false, section: 'Para ustedes' });
-      }
-      if (name === 'editarAccion') {
-        hub.actionsRaw.forEach(function (row) {
-          if (row.key !== payload.key) return;
-          row.due = payload.due || row.due;
-          row.who = payload.who || row.who;
-          row.what = payload.what || row.what;
-          row.notes = payload.notes || '';
-        });
-      }
-      if (name === 'borrarAccion' || name === 'olvidarItem') {
-        var list = payload.tab === 'quehacer' ? 'choresRaw' : 'actionsRaw';
-        hub[list] = (hub[list] || []).filter(function (row) { return row.key !== payload.key; });
-      }
-      if (name === 'agregarQuehacer') {
-        hub.choresRaw.push({ key: 'chore-' + hub.choresRaw.length, due: payload.due || 'Pronto', who: payload.who, what: payload.what, notes: '', done: false, duePast: false, points: Number(payload.points) || 0, recurrence: payload.recurrence || 'ninguna' });
-      }
-      if (name === 'registrarCheckin') {
-        hub.safety.push({ type: 'check-in', who: payload.who, detail: payload.phrase, notes: 'Check-in voluntario. No es una ubicación.' });
-      }
-      if (name === 'pedirCanje') {
-        hub.ledger.push({ row: 'demo-' + hub.ledger.length, who: payload.who, reason: payload.reward, points: 5, date: '30 nov', type: 'canjeado', status: 'pendiente' });
-      }
-      if (name === 'confirmarCanje') {
-        hub.ledger.forEach(function (row) { if (String(row.row) === String(payload.row)) row.status = 'confirmado'; });
-      }
+        if (kid.action) h += '<p class="note">👉 ' + esc(kid.action) + '</p>';
+        if (kid.nextEvent) h += '<p class="note">Próximo: ' + esc(kid.nextEvent) + '</p>';
+        return h + '</div>';
+      }).join(''));
     }
 
-    function demoHub() {
-      return {
-        ok: true,
-        demo: true,
-        warn: '',
-        today: { y: 2026, m: 11, d: 30 },
-        todayLabel: 'lunes 30 nov 2026',
-        config: {
-          familyName: '{{FAMILY_NAME}}',
-          language: 'es',
-          liveLocation: false,
-          weekStart: 'domingo',
-          pointsEnabled: true,
-          familyColor: '#0D9488'
-        },
-        kids: [
-          { name: '{{CHILD_1}}', grade: '{{CHILD_1_GRADE}}', teacher: '{{TEACHER_1}}', color: '#3B82F6', grades: 'Lectura 90; Matemáticas 85', report: '15 ene', linkStatus: 'vigente' },
-          { name: '{{CHILD_2}}', grade: 'no consta en el expediente', teacher: 'no consta en el expediente', color: '#8B5CF6', grades: 'no consta en el expediente', report: '', linkStatus: 'no aplica' }
-        ],
-        actionsRaw: [
-          { key: 'a1', due: '2 ene', who: '{{CHILD_1}}', what: 'Entregar el formulario de la excursión', notes: 'Ejemplo. Sale de un boletín docente.', done: false, duePast: true },
-          { key: 'a2', due: 'Pronto', who: '{{CHILD_2}}', what: 'Comprar el material del reto de clase', notes: 'Ejemplo. Sin fecha, la clave usa Pronto.', done: false, duePast: false },
-          { key: 'a3', due: '20 mar', who: 'Familia', what: 'Preparar la merienda de la salida', notes: 'Ejemplo ya marcado. El refresco no lo destilda.', done: true, duePast: true }
-        ],
-        missing: [
-          { key: 'm1', due: '3 feb', who: '{{CHILD_1}}', what: 'Ensayo de ciencias', notes: 'Ejemplo de trabajo faltante. El informe marca 0.', done: false, oldest: true, overdue: true },
-          { key: 'm2', due: '28 mar', who: '{{CHILD_1}}', what: 'Lámina de historia', notes: 'Ejemplo más nuevo.', done: false, oldest: false, overdue: false }
-        ],
-        calendar: [
-          { key: 'c1', due: '20 mar', who: 'Familia', title: 'Fiesta de cumpleaños', time: '16:00', detail: 'Calendario: Fiesta de cumpleaños, 16:00. ¿Qué preparamos de comer?' },
-          { key: 'c2', due: '4 mar', who: '{{CHILD_1}}', title: 'Concierto escolar', time: '18:30', detail: 'Calendario: Concierto escolar, 18:30. Llegada 18:00. Vestimenta: no consta en el expediente. [sin confirmar]', unconfirmed: true },
-          { key: 'c3', due: '4 mar', who: '{{CHILD_1}}', title: 'Concierto escolar', time: '19:00', detail: 'Calendario: Concierto escolar, 19:00. La otra fuente no coincide. [sin confirmar]', unconfirmed: true }
-        ],
-        whatsNew: [
-          { date: '15 mar', change: '{{CHILD_1}}: el informe nuevo sustituye al anterior.' },
-          { date: '15 mar', change: 'El concierto del 4 mar tiene dos horas. Sin confirmar.' }
-        ],
-        choresRaw: [
-          { key: 'q1', due: 'diaria', who: '{{CHILD_1}}', what: 'Poner la mesa', notes: 'Ejemplo. La mesa queda lista.', done: false, duePast: false, points: 1 },
-          { key: 'q2', due: 'domingo', who: '{{CHILD_2}}', what: 'Sacar la basura', notes: 'Ejemplo semanal.', done: false, duePast: true, points: 2 },
-          { key: 'q3', due: 'diaria', who: 'Familia', what: 'Cuidar la mascota', notes: 'Ejemplo de toda la casa.', done: false, duePast: false, points: 1 }
-        ],
-        rewards: [
-          { name: 'Elegir la película familiar', cost: 10 },
-          { name: 'Salida al parque', cost: 8 }
-        ],
-        ledger: [
-          { row: 2, date: '15 mar', who: '{{CHILD_1}}', points: 1, reason: 'Poner la mesa', type: 'ganado', status: 'confirmado' }
-        ],
-        balances: [
-          { who: '{{CHILD_1}}', points: 1 },
-          { who: '{{CHILD_2}}', points: 0 }
-        ],
-        safety: [
-          { type: 'contacto', who: '{{PARENT_1}}', detail: '{{EMERGENCY_CONTACT_1}}', notes: 'Ejemplo. El dato real solo vive en la hoja de la familia.' },
-          { type: 'recogida', who: '{{CHILD_1}}', detail: 'Recoger a {{CHILD_1}} a las 17:00. Plan B: {{PARENT_2}}.', notes: 'Ejemplo de plan. No es un mapa.' },
-          { type: 'acuerdo', who: 'Familia', detail: 'La ubicación en vivo está apagada. Compartimos planes y check-in.', notes: 'Valor por defecto.' }
-        ]
-      };
+    /* ---------- carga (cada sección independiente) ---------- */
+    function renderAll() {
+      safe(null, renderFilters);
+      safe('hoy-llevar', renderHoy, 'No se pudo armar el resumen de hoy.');
+      safe(null, renderSummary);
+      safe('sec-news', renderNews);
+      safe('sec-chores', renderChores, 'No se pudieron mostrar los quehaceres.');
+      safe('cal-body', renderCalendar, 'No se pudo mostrar el calendario.');
+      safe('sec-todos', renderTodos, 'No se pudieron mostrar los pendientes.');
+      safe('sec-missing', renderMissing, 'No se pudo mostrar Missing Work.');
+      safe('sec-grades', renderGrades, 'No se pudieron mostrar las calificaciones.');
     }
-
-    boot();
+    function applySkylight(data) {
+      SKY = data || { missingCreds: true, error: 'Falta conectar Skylight' };
+      SKY.chores = SKY.chores || []; SKY.todos = SKY.todos || []; SKY.missingLists = SKY.missingLists || []; SKY.people = SKY.people || [];
+      if (SKY.error && !SKY.missingCreds && !(SKY.events && SKY.events.length) && !SKY.chores.length && !SKY.todos.length && !SKY.missingLists.length) SKY.failed = true;
+      if (SKY.events) { EVENTS = {}; LOADED = []; mergeEvents(SKY.events, SKY.eventsFrom, SKY.eventsTo); }
+      var conn = $('conn');
+      if (SKY.missingCreds) { conn.className = 'conn bad'; conn.innerHTML = '<span class="pulse"></span>Falta Skylight'; }
+      else if (SKY.error) { conn.className = 'conn bad'; conn.innerHTML = '<span class="pulse"></span>Skylight con avisos'; showBanner(SKY.error, true, true); }
+      else { conn.className = 'conn'; conn.innerHTML = '<span class="pulse"></span>Skylight en vivo'; var bn = $('banners'); if (bn) bn.innerHTML = ''; }
+      renderAll();
+    }
+    var SKY_SLOW = null;
+    function gotSkylight(res) {
+      clearTimeout(SKY_SLOW); showVersion(res);
+      if (!res || typeof res !== 'object') { try { console.warn('[PCC] obtenerSkylight regresó vacío'); } catch (e) {} res = { error: 'El servidor regresó vacío. Toca Reintentar.', failed: true }; }
+      applySkylight(res);
+    }
+    function loadSkylight(fresh) {
+      clearTimeout(SKY_SLOW);
+      SKY_SLOW = setTimeout(function () { if (!SKY || SKY.loading || SKY.stale) { var c = $('conn'); c.className = 'conn'; c.innerHTML = '<span class="pulse"></span>Skylight tardando…'; } }, 10000);
+      callServerRetry('obtenerSkylight', [fresh ? { fresh: true } : null], gotSkylight, function (msg) {
+        clearTimeout(SKY_SLOW);
+        if (SKY && !SKY.loading && !SKY.failed && SKY.events) {
+          var c = $('conn'); c.className = 'conn bad'; c.innerHTML = '<span class="pulse"></span>' + (SKY.stale ? 'Datos de hace un rato' : 'Skylight con avisos');
+          showBanner(msg || 'No se pudo actualizar Skylight.', true, true); return;
+        }
+        applySkylight({ missingCreds: !!(SETUP && !SETUP.hasCreds), error: msg || 'No se pudieron cargar los datos de Skylight.', failed: true });
+      }, [40000, 60000]);
+    }
+    function gotEscuela(res) {
+      SCHOOL = res || { error: 'No hay datos escolares.' };
+      if (SCHOOL.todayLabel) $('fecha').textContent = SCHOOL.todayLabel.charAt(0).toUpperCase() + SCHOOL.todayLabel.slice(1);
+      renderAll();
+    }
+    function loadEscuela() {
+      callServerRetry('obtenerEscuela', [], gotEscuela, function (msg) {
+        if (SCHOOL && !SCHOOL.error) return; /* ya hay datos: no los borres */
+        SCHOOL = { error: msg || 'No se pudo leer el caché escolar de la hoja.', retry: true }; renderAll();
+      }, [30000, 45000]);
+    }
+    var CLIMA_WATCH = null;
+    function climaError(msg) {
+      setHtml('weather', '<span class="muted">' + esc(msg) + '</span> <button type="button" class="btn" id="clima-retry" style="padding:6px 12px;margin-left:6px;font-size:13px">Reintentar</button>');
+      var b = $('clima-retry'); if (b) b.addEventListener('click', function () { setHtml('weather', '<span class="loading">Clima</span>'); loadClima(); });
+    }
+    function gotClima(res) {
+      clearTimeout(CLIMA_WATCH);
+      if (!res || typeof res !== 'object') { try { console.warn('[PCC] obtenerClima regresó vacío', res); } catch (e) {} WEATHER = { ok: false }; climaError('El servidor no mandó el clima.'); return; }
+      WEATHER = res;
+      if (!res.ok) { climaError(res.error || 'No se pudo leer el clima.'); return; }
+      try { renderWeather(); } catch (err) { try { console.error('[PCC] renderWeather', err); } catch (e) {} climaError('No se pudo mostrar el clima.'); }
+    }
+    function loadClima() {
+      WEATHER = null; clearTimeout(CLIMA_WATCH);
+      /* Vigilante: si en 55 s (dos intentos) no hay nada pintado, muestra aviso con Reintentar; si llega tarde, igual se pinta. */
+      CLIMA_WATCH = setTimeout(function () { if (!WEATHER) climaError('El clima no respondió.'); }, 55000);
+      callServerRetry('obtenerClima', [], gotClima, function (msg) { clearTimeout(CLIMA_WATCH); if (WEATHER && WEATHER.ok) return; WEATHER = { ok: false }; climaError(msg || 'No se pudo leer el clima.'); }, [20000, 30000]);
+    }
+    function initSetup() {
+      var sec = $('sec-setup'), form = $('setup-form');
+      if (!SETUP || !SETUP.showForm || !sec || !form) return;
+      sec.hidden = false;
+      if (SETUP.emailPrefill) form.email.value = SETUP.emailPrefill;
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var status = $('setup-status'), email = form.email.value.trim(), password = form.password.value;
+        form.querySelector('button').disabled = true;
+        status.textContent = 'Conectando…'; status.className = 'status';
+        callServer('guardarCredencialesSkylight', [{ email: email, password: password }], function (res) {
+          form.querySelector('button').disabled = false; form.password.value = '';
+          if (!res || !res.ok) { status.textContent = (res && res.error) || 'No se pudo conectar.'; status.className = 'status err'; return; }
+          status.textContent = 'Conectado a Skylight.';
+          if (SETUP) SETUP.hasCreds = true;
+          sec.hidden = true;
+          loadSkylight();
+        }, function (msg) { form.querySelector('button').disabled = false; form.password.value = ''; status.textContent = msg || 'No se pudo conectar.'; status.className = 'status err'; });
+      });
+    }
+    (function init() {
+      try {
+        var tl = (SETUP && SETUP.todayLabel) || 'Hoy';
+        $('fecha').textContent = tl.charAt(0).toUpperCase() + tl.slice(1);
+        $('hoy-sub').textContent = longDay(TODAY);
+        each('#calview button', function (b) { b.addEventListener('click', function () { CAL.view = b.getAttribute('data-view'); moveCal(0); }); });
+        $('cal-prev').addEventListener('click', function () { moveCal(-1); });
+        $('cal-next').addEventListener('click', function () { moveCal(1); });
+        renderFilters();
+        bindSummary();
+        initSetup();
+        if (SETUP && !SETUP.hasCreds) applySkylight({ missingCreds: true, error: 'Falta conectar Skylight' });
+        /* Arranque: lo que el servidor ya tenía en caché viene dentro de la página (BOOT) y se pinta al instante.
+           Solo se llama al servidor por lo que falta; Skylight primero porque es lo más lento. */
+        if (BOOT.sky && SETUP.hasCreds) { BOOT.sky.stale = true; applySkylight(BOOT.sky); var c0 = $('conn'); c0.className = 'conn'; c0.innerHTML = '<span class="pulse"></span>Actualizando…'; }
+        if (BOOT.escuela) gotEscuela(BOOT.escuela);
+        if (BOOT.clima && BOOT.clima.ok) gotClima(BOOT.clima);
+        loadSkylight();
+        if (!BOOT.escuela) setTimeout(loadEscuela, 150);
+        if (!(BOOT.clima && BOOT.clima.ok)) setTimeout(loadClima, 300);
+        try { console.log('[PCC] página ' + PAGE_VERSION); } catch (e) {}
+      } catch (err) {
+        $('fecha').textContent = 'No se pudo iniciar la página.';
+        showBanner('No se pudo iniciar la página.', true);
+      }
+    })();
   </script>
 </body>
 </html>

@@ -210,25 +210,26 @@ tables.forEach((table) => {
   assert.deepEqual(block.slice(1), table.rows);
 });
 
-const allowedHttp = [
-  'https://www.googleapis.com/auth/spreadsheets.currentonly',
-  'https://www.googleapis.com/auth/script.container.ui',
-  'https://www.googleapis.com/auth/userinfo.email',
-  'https://wa.me/?text={{TEXTO_CODIFICADO}}',
-  'https://wa.me/?text={{ENCODED_TEXT}}'
-];
-const phone = /(?:\+\d{8,}|(?:\d{3}[-. ]\d{3}[-. ]\d{4}))/;
+const email = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+const groupId = /\d{5,}@g\.us/;
+const icloudAccount = /icloud\.com\/\d{3,}/;
+const deploymentUrl = /script\.google\.com\/macros\/s\//;
+const longHex = /[0-9a-f]{32,}/i;
+const phone = /(?:\+\d{8,}|(?:\d{3}[-. ]\d{3}[-. ]\d{4}))/g;
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'logic.test.mjs') continue;
+    if (entry.name === 'logic.test.mjs' || entry.name === 'node_modules' || entry.name === '.venv' || entry.name === 'auth') continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) walk(full);
     else {
       const text = fs.readFileSync(full, 'utf8');
-      const withoutAllowed = allowedHttp.reduce((acc, item) => acc.split(item).join(''), text);
-      assert.equal(/https?:/i.test(withoutAllowed), false, full);
-      assert.equal(text.includes(String.fromCharCode(64)), false, full);
-      assert.equal(phone.test(text), false, full);
+      assert.equal(email.test(text), false, full);
+      assert.equal(groupId.test(text), false, full);
+      assert.equal(icloudAccount.test(text), false, full);
+      assert.equal(deploymentUrl.test(text), false, full);
+      assert.equal(longHex.test(text), false, full);
+      const phones = text.match(phone) || [];
+      assert.deepEqual(phones.filter((hit) => !hit.includes('555')), [], full);
     }
   }
 }

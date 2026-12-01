@@ -1,0 +1,6 @@
+auth/
+apikey.txt
+qr.png
+*.log
+server.pid
+node_modules/
