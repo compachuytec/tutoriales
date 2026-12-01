@@ -2,6 +2,26 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { eventEmoji, recommendClothes } from '../prompts/summary-rules.mjs';
+
+assert.match(recommendClothes(40, 42, 0), /abrigo/);
+assert.match(recommendClothes(45, 59, 10), /chaqueta/);
+assert.match(recommendClothes(65, 66, 0), /suéter|hoodie/);
+assert.match(recommendClothes(72, 76, 0), /manga corta/);
+assert.equal(recommendClothes(72, 76, 0).startsWith('capas'), false);
+assert.match(recommendClothes(62, 75, 0), /^capas:/);
+assert.match(recommendClothes(50, 80, 0), /^capas:/);
+assert.match(recommendClothes(85, 88, 10), /gorra/);
+assert.match(recommendClothes(70, 75, 40), /☔/);
+assert.equal(eventEmoji('Piano recital'), '🎹');
+assert.equal(eventEmoji('violin lesson'), '🎻');
+assert.equal(eventEmoji('soccer practice'), '⚽');
+assert.equal(eventEmoji('PBE'), '📖');
+assert.equal(eventEmoji('examen de matemáticas'), '📝');
+assert.equal(eventEmoji('escuela'), '🏫');
+assert.equal(eventEmoji('colegiatura'), '💵');
+assert.equal(eventEmoji('fiesta'), '🎉');
+assert.equal(eventEmoji('otro'), '📌');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');

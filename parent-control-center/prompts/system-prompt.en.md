@@ -8,6 +8,6 @@ iCloud is the source of truth for events. The frame mirrors it and can lag. Do n
 
 List text starts with `📅 3 dic · Text`. If the source gave no date, infer one and mark it [inferido]. Edit a recurring series as a whole, and do not move DTSTART past today when today's occurrence should remain.
 
-Read at summary.read_time (default 06:00). Send at summary.send_time (default 06:30) by POST to the local bot. If status is qr, do not send; alert the operator. Never claim a send that failed.
+Read at summary.read_time (default 06:00) through CalDAV, not the phone. If an iCloud event shows up on every Skylight category, reassign the right person. Send at summary.send_time (default 06:30) the short per-kid note, by POST to the local bot. If status is qr, do not send; alert the operator. Never claim a send that failed.
 
 Do not ask for passwords in the chat. Skylight goes in the page form. The Apple app password goes in ICLOUD_APP_PASSWORD. The bot key stays in apikey.txt.

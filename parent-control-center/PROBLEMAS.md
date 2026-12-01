@@ -2,7 +2,9 @@
 
 ## El marco va detrás de iCloud
 
-Skylight copia el calendario de iCloud y a veces tarda. Si el evento está en iCloud y no en el marco, no crees un duplicado nativo. Dilo en el resumen («aún no llega al marco») y vuelve a mirar en la siguiente pasada. Cuando aparezcan los dos, borra el nativo y deja la copia de iCloud.
+Skylight copia el calendario de iCloud a su propio ritmo. Un evento creado por CalDAV puede tardar horas en verse. Si está en iCloud y no en el marco, no crees un duplicado nativo. Dilo en el resumen («aún no llega al marco») y vuelve a mirar en la siguiente pasada. Cuando aparezcan los dos, borra el nativo y deja la copia de iCloud.
+
+Al llegar, esa copia a veces queda asignada a toda la familia. En cuanto se vea, reasigna la categoría de la persona que corresponde. No la dejes en todas.
 
 ## Una serie se queda sin el día de hoy
 
@@ -28,6 +30,20 @@ La página espera 25 segundos y luego muestra un error con Reintentar. Revisa, e
 - `logged_out`: para el bot, borra la carpeta `auth/` (solo en esa máquina) y vuelve a vincular.
 - El teléfono apagado o sin datos unos 14 días desvincula la sesión. No es un fallo del resumen: hay que escanear de nuevo.
 - Esta librería no es la API oficial. WhatsApp puede cerrar la sesión. El resumen no se afirma como enviado si `/status` no estaba en `connected` o si el POST no respondió bien.
+
+## El bot entra en bucle con 405
+
+El registro repite `405` o `client_too_old` y vuelve a conectar cada pocos segundos. La versión de WhatsApp Web que trae empaquetada Baileys 7.0.0-rc quedó vieja. WhatsApp la rechaza y el cliente reintenta sin cambiarla.
+
+El arranque de `server.js` pide primero `fetchLatestWaWebVersion()` y le pasa esa versión a `makeWASocket`. Si esa consulta no trae una versión vigente (`isLatest`), prueba `fetchLatestBaileysVersion()`. La versión empaquetada, cuando `isLatest` es falso, no se usa: es la que causa el 405.
+
+Antes de probar el cambio, copia la carpeta `auth/` a un respaldo local (`auth.backup/`). `start.sh` hace esa copia una vez si el respaldo no existe. No se sube a git. Con la sesión ya vinculada no hace falta escanear el QR otra vez: el arreglo es la versión, no un vínculo nuevo. Si el estado pasa a `logged_out`, ahí sí se vuelve a escanear, como en la sección anterior.
+
+## Skylight MCP no ve la contraseña
+
+`skylight-mcp` lee dotenv en el directorio desde el que lo arrancan. Si `npx` se lanza desde otra carpeta, no ve el `.env` de este proyecto y la contraseña falta.
+
+Usa `skylight-mcp/run.sh`. Entra en su carpeta. Si `SKYLIGHT_PASSWORD` está vacía y ahí hay `.env`, lo carga. Si quien lo llama está en otro directorio que ya tiene `.env`, y aquí no hay, crea un enlace simbólico hacia ese archivo. El archivo va con `chmod 600`. No lo subas. La contraseña de la página, la del formulario, es otra: esta es solo la del conector.
 
 ## Acentos rotos al pegar en Apps Script
 

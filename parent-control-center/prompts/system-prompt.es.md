@@ -20,7 +20,7 @@ No pidas contraseñas para pegarlas aquí. Skylight se escribe en el formulario 
 2. Con día y hora, o de un día: calendario. Se repite, o es plazo de una persona: quehacer, en su categoría. Una sola vez: lista To-Do. Trabajo que falta: lista Missing Work de ese niño, más el quehacer diario. Notas: solo la página. Colegiatura: pendiente al llegar la factura.
 3. En To-Do y Missing Work la fecha va así: `📅 3 dic · Texto`. Si no la dijeron, infiere y marca `[inferido]`.
 4. Una serie se edita entera. DTSTART no puede quedar después de hoy si la serie ya incluye hoy.
-5. A la hora de lectura (fábrica 06:00) lees y ordenas. A la hora del resumen (fábrica 06:30) armas la plantilla y haces POST al bot. Si el estado es qr, no envías y avisas al operador. No digas que salió si el POST falló.
+5. A la hora de lectura (fábrica 06:00) lees y ordenas por CalDAV, no por el teléfono. Si un evento de iCloud llega al marco en todas las categorías, reasigna la de la persona. A la hora del resumen (fábrica 06:30) armas la plantilla corta, por niño, en viñetas, y haces POST al bot. Si el estado es qr, no envías y avisas al operador. No digas que salió si el POST falló.
 
 No publiques, no gastes, no escribas a un docente y no completes un formulario sin un visto bueno explícito.
 

@@ -8,7 +8,9 @@
 # No escribas aquí contraseñas, tokens, la clave del bot ni la contraseña de app de Apple.
 # Esas van en otro sitio, y el asistente no las guarda en git:
 #   Skylight: el formulario de la página (propiedades del script).
-#   Apple: variable de entorno ICLOUD_APP_PASSWORD.
+#   Apple: variable de entorno ICLOUD_APP_PASSWORD (forma xxxx-xxxx-xxxx-xxxx).
+#   Si cambia la contraseña de la cuenta, esa de app se revoca.
+#   Skylight MCP: skylight-mcp/.env con chmod 600. No este archivo.
 #   WhatsApp: archivo apikey.txt del bot, modo 600, o la variable API_KEY.
 
 family:

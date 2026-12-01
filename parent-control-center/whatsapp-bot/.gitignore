@@ -1,4 +1,5 @@
 auth/
+auth.backup/
 apikey.txt
 qr.png
 *.log

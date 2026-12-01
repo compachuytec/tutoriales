@@ -28,6 +28,8 @@ A household copies the folder, hands it to an assistant, and answers questions. 
 - List items carry `📅 3 dic · Text`. A missing date is inferred from context and marked `[inferido]`.
 - Series edits apply to the whole series. Keep `DTSTART` on or before today or today's occurrence disappears.
 - Skylight can lag iCloud. Do not create a native duplicate to fill the gap.
-- The bot binds to `127.0.0.1`, uses an unofficial library, and unlinks if the phone is offline for about 14 days.
+- The morning note is short and per kid, in Fahrenheit, with a clothes line. The page stays in Celsius.
+- Calendar reads and writes go through CalDAV with an app-specific password in `ICLOUD_APP_PASSWORD`. Changing the Apple account password revokes it. Events can take hours to show on the frame and may arrive on every member; reassign the category.
+- The bot binds to `127.0.0.1`, uses an unofficial library, and unlinks if the phone is offline for about 14 days. A 405 `client_too_old` loop is a stale WhatsApp Web version; the server fetches a current one at startup. No new QR is required for that fix.
 
 Diagram, security, and troubleshooting: [ARQUITECTURA.md](ARQUITECTURA.md), [PROBLEMAS.md](PROBLEMAS.md), [LOGICA.md](LOGICA.md).

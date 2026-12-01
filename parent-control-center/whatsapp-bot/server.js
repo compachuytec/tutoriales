@@ -12,6 +12,7 @@ import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
 } from '@whiskeysockets/baileys';
 
 // ---------- config ----------
@@ -39,10 +40,38 @@ let status = 'starting'; // starting | qr | connected | disconnected | logged_ou
 let lastQr = null;
 let me = null;
 
+// The version shipped inside Baileys goes stale and WhatsApp answers 405
+// client_too_old, which reconnects forever. Ask WhatsApp Web first.
+// fetchLatestWaWebVersion() does not throw: on failure it returns the bundled
+// version with isLatest false. That bundled tuple is the stale one, so ignore it.
+async function resolveWaVersion() {
+  try {
+    const web = await fetchLatestWaWebVersion();
+    if (web && web.isLatest && Array.isArray(web.version)) {
+      console.log('WA Web version: ' + web.version.join('.'));
+      return web.version;
+    }
+    const why = web && web.error && (web.error.message || String(web.error));
+    console.log('WA Web version not current' + (why ? ': ' + why : '') + '. Trying Baileys version.');
+  } catch (err) {
+    console.log('fetchLatestWaWebVersion failed: ' + ((err && err.message) || err));
+  }
+  try {
+    const bundled = await fetchLatestBaileysVersion();
+    if (bundled && Array.isArray(bundled.version)) {
+      console.log('Baileys version: ' + bundled.version.join('.'));
+      return bundled.version;
+    }
+  } catch (err) {
+    console.log('fetchLatestBaileysVersion failed: ' + ((err && err.message) || err));
+  }
+  console.log('Using the version bundled in the library.');
+  return undefined;
+}
+
 async function connect() {
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-  let version;
-  try { ({ version } = await fetchLatestBaileysVersion()); } catch { /* fall back to built-in */ }
+  const version = await resolveWaVersion();
 
   sock = makeWASocket({
     ...(version ? { version } : {}),

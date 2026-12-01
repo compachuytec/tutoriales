@@ -29,6 +29,8 @@ El QR sale en la terminal. También en `http://127.0.0.1:3000/`. En el teléfono
 
 Se escanea una vez. La sesión queda en `auth/`.
 
+Al arrancar, el servidor pide la versión vigente de WhatsApp Web (`fetchLatestWaWebVersion`) y se la pasa al socket. Si esa consulta no viene marcada como vigente, prueba `fetchLatestBaileysVersion`. Así no se queda en el bucle `405` / `client_too_old` de una versión empaquetada vieja. `start.sh` copia `auth/` a `auth.backup/` una sola vez, en esta máquina. No hace falta volver a escanear el QR por ese arreglo. El detalle está en [../PROBLEMAS.md](../PROBLEMAS.md).
+
 ## Estado, grupos y envío
 
 | Qué | Cómo |

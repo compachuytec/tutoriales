@@ -4,7 +4,7 @@ Español. Esto es lo que el asistente aplica cada mañana. La página no decide 
 
 ## Quién manda
 
-El calendario de iCloud es la fuente de verdad de los eventos. El marco Skylight muestra una copia. Esa copia puede llegar tarde: si un evento ya está en iCloud y todavía no se ve en el marco, no crees otro evento nativo de Skylight para «rellenar». Espera, y dilo.
+El calendario de iCloud es la fuente de verdad de los eventos. Se lee y se escribe con CalDAV (`icloud/caldav_client.py`), no con el teléfono. El marco Skylight muestra una copia y puede tardar horas: si un evento ya está en iCloud y todavía no se ve en el marco, no crees otro evento nativo de Skylight para «rellenar». Espera, y dilo. Cuando la copia aparezca asignada a toda la familia, reasigna la categoría de la persona que corresponde.
 
 Si el mismo evento existe como evento nativo de Skylight y como copia de iCloud, quédate con la copia de iCloud y borra el nativo. Un evento nativo de Skylight no se edita a mano para competir con iCloud.
 
