@@ -10,11 +10,11 @@ Si te llegan llamadas de números que no tienes en Contactos, tu iPhone puede fr
 2. Toca **Apps** y luego **Teléfono**.
    También puedes escribir «Teléfono» en el buscador de Configuración y entrar.
 
-   ![Buscar Teléfono en Configuración](img/01_configuracion-busqueda-telefono.png)
+   <img src="img/01_configuracion-busqueda-telefono.png" width="280" alt="Buscar Teléfono en Configuración">
 3. Baja hasta **Filtrar números desconocidos**.
 4. Elige una de las tres opciones: **Nunca**, **Solicitar motivo de la llamada** o **Silencio**.
 
-   ![Filtrar números desconocidos y sus tres opciones](img/02_filtrar-numeros-desconocidos.png)
+   <img src="img/02_filtrar-numeros-desconocidos.png" width="280" alt="Filtrar números desconocidos y sus tres opciones">
 
 ## Qué hace cada opción
 
@@ -43,9 +43,12 @@ Guarda en Contactos las llamadas que sí esperas, como la del médico o una paqu
 
 Revisa Recientes y el buzón.
 
-![Recientes con un número desconocido](img/03_recientes.png)
-
-![Buzón de voz con transcripciones](img/04_buzon-de-voz.png)
+<table>
+  <tr>
+    <td><img src="img/03_recientes.png" width="280" alt="Recientes con un número desconocido"></td>
+    <td><img src="img/04_buzon-de-voz.png" width="280" alt="Buzón de voz con transcripciones"></td>
+  </tr>
+</table>
 
 Si te piden datos, cuelga y llama tú al número oficial.
 
