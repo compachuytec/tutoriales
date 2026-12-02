@@ -47,8 +47,8 @@ La página no reorganiza. Lee el marco y la hoja.
 - Las tarjetas **Pendientes abiertos**, **Trabajos faltantes** y **Próximo evento** se abren y muestran la lista.
 - **Qué hay de nuevo** sale de la pestaña `Whats new` de la hoja.
 - El calendario (semana o mes) tiene fichas de persona. Sin clases y medio día salen de la pestaña `Calendar`. Los pendientes con fecha van punteados. Lo no cerrado lleva ⚠️.
-- Los quehaceres se agrupan por persona. La ficha de arriba elige a quién ves. En la página son de solo lectura: se marcan en el marco.
 - Las calificaciones salen de la pestaña `Kids`. No se copian al marco.
+- Los quehaceres van al final de la página, después de Calificaciones. Se agrupan por persona. La ficha de arriba elige a quién ves. En la página son de solo lectura: se marcan en el marco.
 - El clima va en grados Celsius, con viento y siete días. Primero Open-Meteo. Si falla, api.weather.gov. La ubicación sale de la config.
 
 ## Caché de la página
@@ -65,6 +65,6 @@ Para que la primera abertura no se quede en «Cargando»:
 
 ## La mañana, en corto
 
-A la hora de lectura el asistente lee iCloud, el marco, la hoja y el correo del operador (solo boletines, trabajos faltantes y la factura de colegiatura). Aplica la tabla de arriba. No envía todavía.
+A la hora de lectura el asistente lee iCloud, el marco, la hoja, el correo del operador (solo boletines, trabajos faltantes y la factura de colegiatura) y, si está encendido, ClassDojo en solo lectura. Los avisos de ClassDojo se asignan al niño o la niña de esa clase; un aviso de toda la escuela sin coincidencia se deja sin asignar. Solo entra lo nuevo, y lo que ya pasó no se agrega. Aplica la tabla de arriba. No envía todavía.
 
 A la hora del resumen arma el mensaje de [prompts/daily-summary-template.es.md](prompts/daily-summary-template.es.md) y lo manda al grupo por el bot. El detalle operativo está en [routines/daily-chain.md](routines/daily-chain.md).

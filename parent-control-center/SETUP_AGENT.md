@@ -1,6 +1,6 @@
 # Montaje, para el asistente
 
-Hazlo en este orden. Después de cada bloque, un reporte corto: qué quedó y qué falta. No edites `Code.gs`, `Skylight.gs`, `index.html`, `server.js` ni `caldav_client.py`. Si falta un dato, va en `config.yaml` o en una propiedad del script.
+Hazlo en este orden. Después de cada bloque, un reporte corto: qué quedó y qué falta. No edites `Code.gs`, `Skylight.gs`, `index.html`, `server.js`, `caldav_client.py` ni `classdojo_reader.py`. Si falta un dato, va en `config.yaml` o en una propiedad del script.
 
 La lógica de cada mañana está en [LOGICA.md](LOGICA.md). Los atascos, en [PROBLEMAS.md](PROBLEMAS.md). El dibujo y la seguridad, en [ARQUITECTURA.md](ARQUITECTURA.md).
 
@@ -11,7 +11,8 @@ Si el hueco ya está relleno en `config.yaml`, no lo preguntes. Si no:
 - Cómo se llama la familia, cada adulto y cada niño. Quién opera el asistente (un adulto). En los ejemplos de esta carpeta los niños se llaman Kid A y Kid B: pide los nombres reales y guárdalos solo en `config.yaml`.
 - Papel de cada uno: adulto o niño. Grado de cada niño, si se siguen calificaciones, color si quieren uno.
 - Escuela, plataforma (FACTS/RenWeb, PowerSchool, Google Classroom u otra) y el correo de cada docente. El correo del docente no se usa para escribirle sin un visto bueno.
-- Qué conectores hay que conectar: Skylight, Google (Gmail, Drive, Hojas), iCloud CalDAV, WhatsApp. Si uno no va, déjalo en `false` en `connectors` y no lo inventes.
+- Qué conectores hay que conectar: Skylight, Google (Gmail, Drive, Hojas), iCloud CalDAV, WhatsApp, ClassDojo. Si uno no va, déjalo en `false` en `connectors` y no lo inventes.
+- Si ClassDojo va: el correo del padre o la madre (`classdojo.email` / `<CLASSDOJO_EMAIL>`), el niño o la niña por cada clase o docente (`class_child_map`) y un `default_child` si hace falta. La contraseña la exporta la persona a `CLASSDOJO_PASSWORD`. No la pegues en `config.yaml` ni en `classdojo/config.json` que se vaya a subir.
 - Id del marco Skylight y el correo con el que el marco inicia sesión. La contraseña no se pide en el chat: el dueño la escribe en la página.
 - Apple ID del calendario, nombre del calendario compartido con el marco, y la URL CalDAV de ese calendario si la prueba de conexión la enseña en la lista de nombres y hace falta desambiguar. La contraseña de app la crea la persona en su Apple ID y la exporta ella a `ICLOUD_APP_PASSWORD`. No la pegues en `config.yaml`.
 - Nombre del grupo de WhatsApp. El id se copia después de `/groups`, no se adivina.
@@ -87,11 +88,22 @@ Hace falta una cuenta de Google. La página se ejecuta como el usuario que entra
 10. Cada cambio de código: Implementar, Administrar implementaciones, el lápiz, Versión, Nueva versión, Implementar. No crees otra implementación si quieres conservar la URL. Guarda esa URL en `apps_script.page_url`.
 11. El dueño abre la URL con `?setup=1` y escribe el correo y la contraseña de Skylight en el formulario. El servidor prueba el acceso y no devuelve la contraseña.
 
-Verificación: el pie dice `página v23 · servidor v23`. `diagnosticoPagina` en el registro no muestra error de credenciales. Hoy, las tarjetas, Qué hay de nuevo, el calendario, los quehaceres, los pendientes, Missing Work, las calificaciones y el clima (Celsius, viento, siete días) cargan. Si el servidor no coincide con la página, la versión nueva no quedó publicada.
+Verificación: el pie dice `página v23 · servidor v23`. `diagnosticoPagina` en el registro no muestra error de credenciales. El orden de la página es Hoy, las tarjetas, Qué hay de nuevo, el calendario, los pendientes, Missing Work, las calificaciones y, al final, los quehaceres. El clima (Celsius, viento, siete días) carga. Si el servidor no coincide con la página, la versión nueva no quedó publicada.
 
 Gmail y Drive no los usa la página. Los usa el asistente en la lectura de la mañana: Gmail solo para boletines, faltantes y la factura; Drive si el boletín llega como archivo. No armes un portal de bandeja.
 
-## 6. WhatsApp
+## 6. ClassDojo
+
+Si `connectors.classdojo` es falso, salta este bloque.
+
+1. En `classdojo/`: `python3 -m venv .venv`, actívalo, `pip install -r requirements.txt`.
+2. Copia `config.example.json` a `config.json` (está en `.gitignore`) y rellena el correo, la zona, `default_child` y `class_child_map`. También puedes dejar el correo en `config.yaml` (`classdojo.email`) o en `CLASSDOJO_EMAIL`.
+3. La contraseña solo en `CLASSDOJO_PASSWORD`. No la imprimas.
+4. Prueba: `python3 classdojo_reader.py --days 1 --no-download --no-state`. Si el proceso sale con código 2, ClassDojo bloqueó el inicio de sesión o pide un código: la persona lo completa en el navegador y se reintenta. No se dan likes ni se responde desde aquí.
+
+El detalle está en [classdojo/README.md](classdojo/README.md).
+
+## 7. WhatsApp
 
 Hace falta Node.js 18 o más reciente (si `npm install` pide una mayor, usa 20), un teléfono para el QR y un grupo.
 
@@ -112,14 +124,14 @@ El teléfono no puede estar apagado semanas: a unos 14 días sin conexión, What
 
 Verificación: `/status` es `connected`, `/groups` muestra el grupo, un envío de prueba llega.
 
-## 7. Las dos rutinas
+## 8. Las dos rutinas
 
 Créalas en el asistente, en `family.timezone`. No añadas una tercera. El texto para pegar está en [routines/daily-chain.md](routines/daily-chain.md). La plantilla del mensaje, en [prompts/daily-summary-template.es.md](prompts/daily-summary-template.es.md).
 
-- Lectura (`summary.read_time`, fábrica 06:00): lee, ordena, no envía.
+- Lectura (`summary.read_time`, fábrica 06:00): lee, ordena, no envía. Si ClassDojo está encendido, esa pasada es de solo lectura: solo lo nuevo, asignado al niño o la niña de esa clase, sin agregar lo que ya pasó. La primera vez se revisan cuatro semanas.
 - Resumen (`summary.send_time`, fábrica 06:30): texto corto, por niño, como la plantilla. Si el bot está caído, `./start.sh`. Si `/status` es `qr` o no está `connected`, no envíes y avisa a `whatsapp.alert_recipient` o al operador. Si está conectado, POST a `/send.php` con el `group_id`. Si el POST falla, no digas que salió: entrega el texto en el chat del operador.
 
-## 8. Lista final
+## 9. Lista final
 
 - [ ] `config.yaml` relleno, sin marcadores `<...>`, y no está en git.
 - [ ] `instalarConfig` hecho. `diagnosticoPagina` sin error.
@@ -129,5 +141,6 @@ Créalas en el asistente, en `family.timezone`. No añadas una tercera. El texto
 - [ ] Página desplegada como el usuario que entra. Activador de 10 minutos. Pie `página v23 · servidor v23`.
 - [ ] Formulario de Skylight guardado por el dueño. La contraseña no está en el yaml ni en el chat.
 - [ ] Bot en `127.0.0.1`, `/status` connected, grupo anotado, envío de prueba hecho.
-- [ ] Dos rutinas, 06:00 y 06:30 (o las horas que eligieron), con la plantilla del resumen.
-- [ ] `ICLOUD_APP_PASSWORD`, `apikey.txt`, `auth/` y `skylight-mcp/.env` fuera de git.
+- [ ] Dos rutinas, 06:00 y 06:30 (o las horas que eligieron), con la plantilla del resumen. Si ClassDojo está encendido, la de la mañana lo lee en solo lectura.
+- [ ] Si ClassDojo va: `classdojo_reader.py --days 1 --no-download --no-state` responde, `CLASSDOJO_PASSWORD` no está en git, y `classdojo/config.json`, `state.json` y `attachments/` tampoco.
+- [ ] `ICLOUD_APP_PASSWORD`, `CLASSDOJO_PASSWORD`, `apikey.txt`, `auth/` y `skylight-mcp/.env` fuera de git.

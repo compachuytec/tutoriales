@@ -1,0 +1,6 @@
+# Filled-in parent login, seen ids, and downloaded files. Do not commit them.
+config.json
+state.json
+attachments/
+.venv/
+__pycache__/

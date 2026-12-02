@@ -39,3 +39,10 @@ icloud/.venv/
 icloud/__pycache__/
 icloud/config.yaml
 __pycache__/
+
+# ClassDojo: login relleno, ids ya vistos y archivos bajados. No se suben.
+# ClassDojo: filled login, seen ids, and downloaded files. Do not commit them.
+classdojo/config.json
+classdojo/state.json
+classdojo/attachments/
+classdojo/.venv/

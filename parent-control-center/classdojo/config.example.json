@@ -1,0 +1,9 @@
+{
+  "login": "<CLASSDOJO_EMAIL>",
+  "timezone": "<TIMEZONE>",
+  "default_child": "<CHILD_NAME>",
+  "class_child_map": {
+    "<CLASS_NAME>": "<CHILD_NAME>",
+    "<TEACHER>": "<CHILD_NAME>"
+  }
+}

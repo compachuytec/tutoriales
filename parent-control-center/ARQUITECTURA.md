@@ -46,6 +46,7 @@ La página, el marco y el resumen son de toda la casa. No son un buzón ni un ma
 - La librería es un cliente no oficial de WhatsApp Web. Puede desvincularse, y un teléfono apagado unos 14 días pierde la sesión. Manda solo al grupo que espera el resumen. No sirve para listas masivas.
 - La contraseña de Skylight y el token de refresco viven en las propiedades del script. El registro y la página no los devuelven. Si un error llegara a incluir la contraseña, el código la sustituye por `***`.
 - La contraseña de app de Apple solo entra por `ICLOUD_APP_PASSWORD`. El cliente se niega a recibirla como argumento y se niega a arrancar si `config.yaml` trae una clave de contraseña. La prueba de conexión no imprime el Apple ID ni la URL del calendario.
+- La contraseña de ClassDojo solo entra por `CLASSDOJO_PASSWORD`. El lector no la imprime. `classdojo/config.json` relleno, `state.json` y `attachments/` no se suben.
 - `instalarConfig` rechaza cualquier campo cuyo nombre hable de contraseña, token o clave.
 - La página, de fábrica, se ejecuta como el usuario que entra y el acceso del manifiesto es solo el dueño. Abrirla a más cuentas es una decisión. `PAGE_KEY` y `FAMILY_EMAILS` son el cerrojo extra: sin la clave, o con una cuenta que no está en la lista, la página no abre.
 - El inicio automático de Skylight no puede completar un segundo factor. Si la cuenta pide un código, hay que entrar a mano.

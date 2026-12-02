@@ -11,10 +11,10 @@ El filtro de arriba (Todos, Familia, cada persona) manda sobre el resto. Familia
 - **Hoy.** Clima en °C, con viento y siete días. Qué llevar (hoy, mañana y pendientes con fecha). Vence en 3 días. Choques de horario a 7 días, misma persona. Missing Work por niño. Es el mismo recorte que el resumen de la mañana.
 - **Tarjetas.** Pendientes abiertos, Trabajos faltantes, Próximo evento. Se tocan y se abre la lista.
 - **Qué hay de nuevo.** Pestaña `Whats new`.
-- **Quehaceres.** Por persona, con la ficha de filtro como selector. Hecho, pendiente, atrasado, hora, recurrencia, puntos si los hay, progreso. Solo lectura: se marcan en el marco.
 - **Calendario.** Semana o mes. Sin clases y medio día. Pendientes con fecha en punteado ★. ⚠️ si no está cerrado. Otros meses piden `obtenerEventos`.
 - **Pendientes y Missing Work.** Se crean y se cierran en vivo. La fecha queda como `📅 3 dic · Texto`.
 - **Calificaciones.** Solo aquí, desde la pestaña `Kids`. No van al marco.
+- **Quehaceres.** Al final de la página, después de Calificaciones. Por persona, con la ficha de filtro como selector. Hecho, pendiente, atrasado, hora, recurrencia, puntos si los hay, progreso. Solo lectura: se marcan en el marco.
 
 Si faltan las credenciales de Skylight, la escuela sigue cargando y el marco dice «Falta conectar Skylight». El formulario «Conectar Skylight» se ve si faltan, o con `?setup=1`, y solo para el dueño (`apps_script.owner_email`, o la cuenta que desplegó).
 
