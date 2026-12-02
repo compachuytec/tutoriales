@@ -16,10 +16,11 @@ No los pidas para pegarlos en el chat si puedes evitarlo, y nunca los escribas e
 - Contraseña de Skylight: la escribe el dueño en el formulario de la página (`?setup=1`).
 - Contraseña de app de Apple: solo la variable `ICLOUD_APP_PASSWORD`.
 - Clave del bot de WhatsApp: `apikey.txt` (modo 600) o `API_KEY`. No la imprimas.
+- Contraseña de ClassDojo: solo la variable `CLASSDOJO_PASSWORD`. El correo va en `config.yaml` o en `CLASSDOJO_EMAIL`. No se suben `classdojo/config.json`, `state.json` ni `attachments/`.
 - Carpeta `whatsapp-bot/auth/`, `qr.png`, registros y `config.yaml` relleno: no se suben. Ya están en `.gitignore`.
 
 ## Cada mañana
 
-La cadena está en [routines/daily-chain.md](routines/daily-chain.md). Lectura a la hora `summary.read_time` (fábrica 06:00), por CalDAV. Resumen a `summary.send_time` (fábrica 06:30), corto y por niño, por el bot local. Si `/status` dice `qr`, no envíes: avisa al operador.
+La cadena está en [routines/daily-chain.md](routines/daily-chain.md). Lectura a la hora `summary.read_time` (fábrica 06:00), por CalDAV y, si está encendido, ClassDojo en solo lectura. Resumen a `summary.send_time` (fábrica 06:30), corto y por niño, por el bot local. Si `/status` dice `qr`, no envíes: avisa al operador.
 
 La lógica de qué va al calendario, a un quehacer, a un pendiente o a Missing Work está en [LOGICA.md](LOGICA.md). El calendario de iCloud es la fuente de verdad de los eventos.

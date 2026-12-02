@@ -10,6 +10,7 @@ Cuatro piezas:
 2. Ese calendario de iCloud, que es la fuente de verdad de los eventos.
 3. Una página de Google Apps Script para el teléfono.
 4. Un bot de WhatsApp en la propia máquina, que manda el resumen al grupo.
+5. Opcional: un lector de solo lectura del feed de ClassDojo, para los avisos del aula.
 
 Los datos de tu casa no viven aquí. Aquí hay marcadores (`<CHILD_1>`, `<SKYLIGHT_FRAME_ID>`) y ejemplos ficticios (Kid A, Kid B). La licencia es la MIT del repositorio.
 
@@ -49,6 +50,7 @@ parent-control-center/
   config.example.yaml
   apps-script/          página (Code.gs, Skylight.gs, index.html)
   icloud/               CalDAV
+  classdojo/            lector de solo lectura del feed de un padre
   whatsapp-bot/         bot local
   skylight-mcp/         arranque del conector, con .env local
   prompts/              instrucciones y plantilla del resumen
@@ -65,6 +67,7 @@ parent-control-center/
 | Resumen de las 06:30 | [prompts/daily-summary-template.es.md](prompts/daily-summary-template.es.md) |
 | Página | [apps-script/README.md](apps-script/README.md) |
 | iCloud | [icloud/README.md](icloud/README.md) |
+| ClassDojo | [classdojo/README.md](classdojo/README.md) |
 | WhatsApp | [whatsapp-bot/README.md](whatsapp-bot/README.md) |
 | Atascos | [PROBLEMAS.md](PROBLEMAS.md) |
 | Dibujo y seguridad | [ARQUITECTURA.md](ARQUITECTURA.md) |
@@ -88,6 +91,7 @@ La tabla completa está en [SETUP_AGENT.md](SETUP_AGENT.md). Los que más se bus
 | `<SKYLIGHT_FRAME_ID>`, `<SKYLIGHT_EMAIL>` | Marco. La contraseña no va en el yaml |
 | `<ICLOUD_APPLE_ID>`, `<ICLOUD_CALENDAR_NAME>`, `<ICLOUD_CALENDAR_URL>` | Calendario. La contraseña de app va en el entorno |
 | `<WHATSAPP_GROUP_NAME>`, `<WHATSAPP_GROUP_ID>` | Grupo. El id se copia de `/groups` |
+| `<CLASSDOJO_EMAIL>`, `<CHILD_NAME>`, `<CLASS_NAME>`, `<TEACHER>` | ClassDojo. La contraseña va en el entorno |
 | `<SHARED_PAGE_URL>`, `<PAGE_KEY>`, `<SCRIPT_OWNER_EMAIL>` | Página |
 | `<OWNER_ALERT_RECIPIENT>` | A quién avisar si el bot pide QR |
 

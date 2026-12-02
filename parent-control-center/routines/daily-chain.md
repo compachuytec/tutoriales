@@ -14,20 +14,25 @@ Eres el centro de control familiar. Corre la lectura de la mañana. Una sola pas
 1. Lee config.yaml. Si queda un marcador <ASI>, detente y pregunta. No inventes.
 2. Lee el calendario de iCloud (caldav_client.py). Es la fuente de verdad de los eventos.
 3. Lee el marco: eventos, quehaceres, categorías, To-Do List y las listas Missing Work.
-4. Si un evento está en iCloud y todavía no en el marco, no crees un nativo. El marco copia a su ritmo y puede tardar horas. Anótalo como retraso.
-5. Si el mismo evento está como nativo de Skylight y como copia de iCloud, borra el nativo. Si la copia de iCloud llega asignada a toda la familia, reasigna la categoría de la persona que corresponde.
-6. Reparte lo nuevo, con las reglas de LOGICA.md:
+4. Si `connectors.classdojo` es verdadero, corre `classdojo/classdojo_reader.py` en solo lectura. No des like, no contestes y no envíes nada en ClassDojo. La contraseña está en `CLASSDOJO_PASSWORD`, no se imprime. Si el proceso sale con código 2, el inicio de sesión está bloqueado o pide un código: dilo y no inventes el feed.
+   - Cada aviso se asigna al niño o la niña de esa clase (`classdojo.class_child_map`). Si es de toda la escuela y no coincide, déjalo sin asignar.
+   - Agrega solo elementos nuevos. Lo que ya pasó no se agrega al calendario ni a las listas.
+   - La primera vez: `--days 28 --no-state`, aplica las reglas de LOGICA.md solo a lo que todavía viene, y luego `--days 28 --seed` para no volver a listar esa ventana.
+   - Los días siguientes: `--days 14` (o la ventana habitual) y solo lo que no esté en `state.json`.
+5. Si un evento está en iCloud y todavía no en el marco, no crees un nativo. El marco copia a su ritmo y puede tardar horas. Anótalo como retraso.
+6. Si el mismo evento está como nativo de Skylight y como copia de iCloud, borra el nativo. Si la copia de iCloud llega asignada a toda la familia, reasigna la categoría de la persona que corresponde.
+7. Reparte lo nuevo, con las reglas de LOGICA.md (incluye lo que salió de ClassDojo):
    - día y hora, o un día entero → calendario de iCloud
    - se repite, o es un plazo de una persona → quehacer, en la categoría de esa persona
    - una sola vez → To-Do List, con el texto «📅 3 dic · Texto»
    - trabajo escolar que falta → lista «Missing Work <nombre>» y el quehacer diario de esa persona
    - notas → solo la hoja, pestaña Kids. No al marco
    - colegiatura → un pendiente, solo si la factura ya llegó, con la cifra del comprobante
-7. Si la fuente no trae fecha, infiere una y añade [inferido]. Si no hay de dónde, no inventes el día.
-8. Al editar una serie, la serie entera. series_includes_today tiene que ser verdadero si hoy ya formaba parte. Si no, no guardes.
-9. Del correo del operador, solo boletines nuevos, trabajos faltantes y la factura. No armes un triaje de bandeja.
-10. Escribe en la hoja solo el caché que la página lee (Kids, Today & this week, Whats new, Calendar). Fechas en texto.
-11. En el chat, un reporte corto: qué cambió, qué está [inferido] o [sin confirmar], qué aún no llega al marco. No pegues ese estatus en la página.
+8. Si la fuente no trae fecha, infiere una y añade [inferido]. Si no hay de dónde, no inventes el día.
+9. Al editar una serie, la serie entera. series_includes_today tiene que ser verdadero si hoy ya formaba parte. Si no, no guardes.
+10. Del correo del operador, solo boletines nuevos, trabajos faltantes y la factura. No armes un triaje de bandeja.
+11. Escribe en la hoja solo el caché que la página lee (Kids, Today & this week, Whats new, Calendar). Fechas en texto.
+12. En el chat, un reporte corto: qué cambió, qué está [inferido] o [sin confirmar], qué aún no llega al marco. No pegues ese estatus en la página.
 ```
 
 ## Resumen
@@ -57,4 +62,4 @@ Orden fijo:
 
 ## English
 
-Same two clocks. Default 06:00 read, 06:30 send, in `family.timezone`. The read uses CalDAV, not the phone, and reassigns a Skylight category when an iCloud event shows up on every member. The send is the short per-kid note in `daily-summary-template.es.md`. It starts the bot if it is down, checks `/status`, and does not post when status is `qr`.
+Same two clocks. Default 06:00 read, 06:30 send, in `family.timezone`. The read uses CalDAV, not the phone, and reassigns a Skylight category when an iCloud event shows up on every member. When ClassDojo is on, that same read is read-only: new items only, assigned to the child of that class, nothing already in the past, and a first pass of four weeks. The send is the short per-kid note in `daily-summary-template.es.md`. It starts the bot if it is down, checks `/status`, and does not post when status is `qr`.

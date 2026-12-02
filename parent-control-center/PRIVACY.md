@@ -6,11 +6,11 @@ Este folder es un kit vacío. No conoce a tu familia. La hoja, la página, los c
 
 ## Qué no va en el repositorio
 
-Ni nombres reales, ni apodos, ni teléfonos, ni correos, ni direcciones, ni ciudades, ni escuelas de una familia concreta, ni empleadores, ni identificadores de hojas, ni enlaces de la página de una casa, ni acortadores. Tampoco el id del marco, ids de listas o quehaceres, nombres o URLs de calendarios de iCloud, ids de Apps Script, ids de grupo de WhatsApp, la carpeta `auth/`, `apikey.txt`, `qr.png`, registros, ni un `config.yaml` relleno.
+Ni nombres reales, ni apodos, ni teléfonos, ni correos, ni direcciones, ni ciudades, ni escuelas de una familia concreta, ni empleadores, ni identificadores de hojas, ni enlaces de la página de una casa, ni acortadores. Tampoco el id del marco, ids de listas o quehaceres, nombres o URLs de calendarios de iCloud, ids de Apps Script, ids de grupo de WhatsApp, la carpeta `auth/`, `apikey.txt`, `qr.png`, registros, ni un `config.yaml` relleno. De ClassDojo no van el correo real, la contraseña, un `config.json` relleno, `state.json` ni `attachments/`.
 
 En el git solo hay marcadores: `<PARENT_1>`, `<CHILD_1>`, `<SCHOOL_NAME>`, `<SCHOOL_SHEET_ID>`, `<SKYLIGHT_FRAME_ID>`, `<WHATSAPP_GROUP_ID>`, `<SHARED_PAGE_URL>`. Los ejemplos de niños son Kid A y Kid B.
 
-Los nombres de productos sí pueden aparecer: Gmail, Google Sheets, Google Calendar, Google Classroom, Apps Script, Grok Bot, WhatsApp, Skylight, FACTS/RenWeb, PowerSchool.
+Los nombres de productos sí pueden aparecer: Gmail, Google Sheets, Google Calendar, Google Classroom, Apps Script, Grok Bot, WhatsApp, Skylight, ClassDojo, FACTS/RenWeb, PowerSchool.
 
 ## Cómo se queda privada tu copia
 
@@ -41,9 +41,9 @@ This folder is an empty kit. It does not know your family. The sheet, the page, 
 
 No real names, nicknames, phones, email addresses, street addresses, cities, a real family's school, employers, sheet ids, a household page link, or short links.
 
-Git holds placeholders only: `<PARENT_1>`, `<CHILD_1>`, `<SCHOOL_NAME>`, `<SCHOOL_SHEET_ID>`, `<SKYLIGHT_FRAME_ID>`, `<WHATSAPP_GROUP_ID>`, `<SHARED_PAGE_URL>`. Doc examples use Kid A and Kid B. Never commit `config.yaml`, `auth/`, `apikey.txt`, `qr.png`, or logs.
+Git holds placeholders only: `<PARENT_1>`, `<CHILD_1>`, `<SCHOOL_NAME>`, `<SCHOOL_SHEET_ID>`, `<SKYLIGHT_FRAME_ID>`, `<WHATSAPP_GROUP_ID>`, `<SHARED_PAGE_URL>`, `<CLASSDOJO_EMAIL>`, `<TEACHER>`. Doc examples use Kid A and Kid B. Do not commit `config.yaml`, `auth/`, `apikey.txt`, `qr.png`, logs, or ClassDojo `config.json`, `state.json`, or `attachments/`.
 
-Generic product names are fine: Gmail, Google Sheets, Google Calendar, Google Classroom, Apps Script, Grok Bot, WhatsApp, Skylight, FACTS/RenWeb, PowerSchool.
+Generic product names are fine: Gmail, Google Sheets, Google Calendar, Google Classroom, Apps Script, Grok Bot, WhatsApp, Skylight, ClassDojo, FACTS/RenWeb, PowerSchool.
 
 ## How your copy stays private
 

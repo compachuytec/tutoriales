@@ -12,6 +12,8 @@
 #   Si cambia la contraseña de la cuenta, esa de app se revoca.
 #   Skylight MCP: skylight-mcp/.env con chmod 600. No este archivo.
 #   WhatsApp: archivo apikey.txt del bot, modo 600, o la variable API_KEY.
+#   ClassDojo: variable CLASSDOJO_PASSWORD. El correo puede ir aquí o en CLASSDOJO_EMAIL.
+#   El config.json relleno, state.json y attachments/ de classdojo/ no se suben.
 
 family:
   name: "<FAMILY_NAME>"
@@ -88,6 +90,16 @@ whatsapp:
   group_id: "<WHATSAPP_GROUP_ID>"
   alert_recipient: "<OWNER_ALERT_RECIPIENT>"
 
+classdojo:
+  email: "<CLASSDOJO_EMAIL>"
+  timezone: "<TIMEZONE>"
+  default_child: "<CHILD_NAME>"
+  # Claves: nombre de la clase o del docente. Valor: el niño o la niña de esa clase.
+  # Keys: class or teacher name. Value: the child in that class.
+  class_child_map:
+    "<CLASS_NAME>": "<CHILD_NAME>"
+    "<TEACHER>": "<CHILD_NAME>"
+
 summary:
   read_time: "06:00"
   send_time: "06:30"
@@ -100,6 +112,7 @@ connectors:
   sheets: true
   icloud: true
   whatsapp: true
+  classdojo: true
 
 chores:
   points_enabled: false
